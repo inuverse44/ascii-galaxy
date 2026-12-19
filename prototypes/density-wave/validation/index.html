@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validation Results · ASCII Galaxy</title>
+<style>
+  :root { color-scheme: light; font: 1rem/1.6 system-ui, sans-serif; color: #202020; background: #fff; }
+  body { margin: 0; }
+  main { box-sizing: border-box; max-width: 50rem; margin-inline: auto; padding: clamp(1rem, 4vw, 2.5rem); }
+  a { color: #004d8c; }
+  h1, h2 { line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); margin-block: 1.15rem .7rem; }
+  h2 { font-size: 1.35rem; margin-top: 2rem; }
+  .note { border-inline-start: .23rem solid #52606d; background: #f3f5f7; padding: .75rem 1rem; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; margin-bottom: .4rem; }
+  th, td { text-align: left; padding: .55rem .4rem; border-bottom: 1px solid #a5adb5; }
+  figure { margin: 1.5rem 0 0; }
+  img { display: block; width: 100%; height: auto; }
+  figcaption { font-size: .92rem; color: #3f464d; margin-top: .55rem; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="ASCII Galaxy"><a href="../index.html">← Back to the simulation</a></nav>
+  <h1>Validation Results</h1>
+  <p>In an offline calculation, a two-armed spiral grew under the stellar disk’s own gravity. Its pattern speed and linear growth rate were close to the values in <a href="https://academic.oup.com/mnras/article/517/2/2610/6747152">Sellwood and Carlberg (2022), Table 2</a>.</p>
+  <p class="note"><strong>These results do not validate the animation.</strong> The current browser simulation evolves a different, smaller disk without a fixed halo. It does not run the offline benchmark described below.</p>
+
+  <h2>How the arms grew</h2>
+  <p>The benchmark uses a thin, tapered half-mass Mestel disk with a fixed total axisymmetric field, a nominal untapered Toomre <i>Q</i> of 1.5, and an orbit-stratified quiet start. A narrow deficit in the initial angular momentum distribution seeds the instability. The solver computes the disk’s two-fold (<i>m</i> = 2) self-gravity on a softened radial mesh. It does not prescribe spiral-shaped orbits.</p>
+  <p>In the matched control, the same stars start in the same positions and velocities and feel the same axisymmetric field, but the two-fold self-gravity is switched off. A separate run keeps the live force but removes the initial deficit.</p>
+
+  <h2>What matched the paper</h2>
+  <table>
+    <caption>Linear mode, in the paper’s dimensionless units</caption>
+    <thead>
+      <tr><th scope="col">Quantity</th><th scope="col">Offline runs</th><th scope="col">Table 2</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Pattern speed</th><td>0.1401–0.1423</td><td>0.141</td></tr>
+      <tr><th scope="row">Growth rate</th><td>0.0439–0.0505</td><td>0.046</td></tr>
+    </tbody>
+  </table>
+  <p>The ranges cover four live runs and three fitting windows per run. The runs vary the initial sampling, particle count, or time step. We measured the growth from the slope of the log amplitude and the pattern speed from the rotation of the phase of the two-armed Fourier component.</p>
+  <figure>
+    <img src="./linear-mode.png" width="1406" height="1482" alt="Two plots from the offline benchmark. The live disk with an angular momentum deficit has a much larger two-arm amplitude than the frozen control. Across the disk, the phase shifts with radius, indicating a winding pattern.">
+    <figcaption>At model time 93.6, the trailing two-arm amplitude reached 0.01921 in the live disk with the deficit, 0.002303 in the smooth live disk, and 0.00001319 in the matched frozen control. The radial phase of the live pattern winds with a pitch angle of about 23°.</figcaption>
+  </figure>
+
+  <h2>What remains untested</h2>
+  <p>This is a linear-stage comparison, not an exact reproduction of the paper’s simulations. The quiet start approximates the paper’s sampling, and the offline solver restricts the live force to one harmonic. The smooth disk also develops a response later, and some particles eventually leave the radial grid. We have not verified nonlinear saturation, the lifetime of the arms, or the multiple-harmonic result in Figure 9.</p>
+</main>
+</body>
+</html>

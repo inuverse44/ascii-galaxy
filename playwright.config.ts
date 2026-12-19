@@ -24,8 +24,8 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: "npx vite prototypes/density-wave --host 127.0.0.1 --port 5175 --strictPort",
-      url: "http://127.0.0.1:5175",
+      command: "sh scripts/stage-pages.sh pages/ascii-galaxy && npx vite pages --host 127.0.0.1 --port 5175 --strictPort",
+      url: "http://127.0.0.1:5175/ascii-galaxy/",
       reuseExistingServer: false,
       timeout: 120_000,
     },
