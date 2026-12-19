@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>density-wave prototype</title>
+<title>ASCII Galaxy · Density waves</title>
 <style>
   html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; font-family: ui-monospace, Menlo, monospace; }
+  p { position: absolute; inset: auto 0 0; margin: 0; padding: .65rem; color: #3f3f3f; background: #fffe; text-align: center; font: .8rem system-ui, sans-serif; }
 </style>
 </head>
 <body>
-<canvas id="sky"></canvas>
-<script src="proto.js"></script>
+<canvas id="sky" role="img" aria-label="ASCII stars and two rotating spiral arms"></canvas>
+<p>Stars pass through rotating spiral arms. Prescribed orbits illustrate density waves, not galaxy evolution.</p>
+<script type="module" src="./proto.js"></script>
 </body>
 </html>

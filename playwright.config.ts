@@ -23,5 +23,11 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120_000,
     },
+    {
+      command: "npx vite prototypes/density-wave --host 127.0.0.1 --port 5175 --strictPort",
+      url: "http://127.0.0.1:5175",
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
   ],
 });

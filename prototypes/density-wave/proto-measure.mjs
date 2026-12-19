@@ -7,7 +7,7 @@ import { chromium } from "@playwright/test";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = here;
-const page0 = `file://${here}/index.html`;
+const page0 = process.env.DENSITY_WAVE_URL ?? "http://127.0.0.1:5175/";
 mkdirSync(`${here}/shots`, { recursive: true });
 const browser = await chromium.launch();
 
@@ -18,7 +18,7 @@ for (const [name, width, height, throttle] of [["pc", 1440, 900, 1], ["phone", 3
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
-  await page.goto(page0);
+  await page.goto(`${page0}?measure`);
   await page.waitForTimeout(500);
   await page.evaluate(() => (window.frameTimes.length = 0));
   await page.waitForTimeout(3000);

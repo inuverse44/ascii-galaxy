@@ -49,7 +49,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p pages
-          cp prototypes/density-wave/index.html prototypes/density-wave/proto.js pages/
+          cp prototypes/density-wave/index.html prototypes/density-wave/proto.js prototypes/density-wave/model.js pages/
           cp -R dist pages/classic
       - name: Upload the site for Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
