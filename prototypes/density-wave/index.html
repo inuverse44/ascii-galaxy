@@ -15,6 +15,7 @@
   label { display: block; margin-top: .75rem; }
   input[type="range"] { display: block; width: 100%; }
   aside p { font-size: .85rem; }
+  aside nav { margin-top: 1rem; }
 </style>
 </head>
 <body>
@@ -31,6 +32,7 @@
   <p id="count-help">Changing the count restarts the disk with the same total mass.</p>
   <button id="pause" type="button">Pause</button>
   <button id="reset" type="button">Reset disk</button>
+  <nav aria-label="About the simulation"><a href="./validation/index.html">Validation Results</a></nav>
 </aside>
 <footer>Stars pull on one another. No spiral shape is imposed. This is a simplified 2D stellar disk.</footer>
 <script type="module" src="./proto.js"></script>

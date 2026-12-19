@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const landing = "http://127.0.0.1:5175/";
+const landing = "http://127.0.0.1:5175/ascii-galaxy/";
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 844 }]) {
   test(`the density-wave landing draws and stays silent at ${viewport.width}px`, async ({ page }) => {
@@ -71,3 +71,25 @@ test("settings change the actual gravity and count and Escape closes the sidebar
   await expect(panel).toBeHidden();
   await expect(toggle).toBeFocused();
 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 844 }]) {
+  test(`opens the published validation results from the settings at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(landing + "?still");
+    const link = page.getByRole("link", { name: "Validation Results" });
+    await expect(link).toBeHidden();
+    await page.getByRole("button", { name: "Simulation settings" }).press("Enter");
+    await expect(link).toBeVisible();
+    await link.press("Enter");
+    await expect(page).toHaveURL(landing + "validation/index.html");
+    await expect(page.getByRole("heading", { level: 1, name: "Validation Results" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByText("These results do not validate the animation.")).toBeVisible();
+    await expect(page.getByRole("table")).toContainText("0.1401–0.1423");
+    await expect.poll(() => page.locator("main img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1406);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    await page.getByRole("link", { name: "Back to the simulation" }).click();
+    await expect(page).toHaveURL(landing + "index.html");
+    await expect(page.getByRole("button", { name: "Simulation settings" })).toBeVisible();
+  });
+}
