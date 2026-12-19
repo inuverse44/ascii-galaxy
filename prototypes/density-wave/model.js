@@ -25,7 +25,7 @@ export function readOptions(params) {
   return {
     seed: numberParam(params, "seed", 1, 1, 0xffffffff) >>> 0,
     count: Math.round(numberParam(params, "n", 480, MIN_COUNT, MAX_COUNT)),
-    gravity: numberParam(params, "gravity", 1, 0, 2),
+    gravity: Math.round(numberParam(params, "gravity", 1, 0, 2) * 20) / 20,
     still: params.has("still"),
     measure: params.has("measure"),
   };

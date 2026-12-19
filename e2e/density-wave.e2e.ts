@@ -42,7 +42,7 @@ test("reduced motion draws a still that survives resizing", async ({ page }) => 
 
 test("settings change the actual gravity and count and Escape closes the sidebar", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto(landing + "?measure&still&n=480");
+  await page.goto(landing + "?measure&still&n=480&gravity=1.03");
   const toggle = page.getByRole("button", { name: "Simulation settings" });
   const panel = page.getByRole("complementary", { name: "Simulation settings" });
   await expect(panel).toBeHidden();
@@ -54,6 +54,8 @@ test("settings change the actual gravity and count and Escape closes the sidebar
   const state = () => page.evaluate(() => Reflect.get(window, "simulationState")());
   const before = await state();
   const gravity = panel.getByRole("slider", { name: "Gravity" });
+  await expect(gravity).toHaveValue("1.05");
+  expect(before.gravity).toBe(1.05);
   await gravity.press("Home");
   await expect.poll(state).toMatchObject({ gravity: 0, count: 480, firstStar: before.firstStar });
   await panel.getByRole("slider", { name: "ASCII star count" }).press("Home");
