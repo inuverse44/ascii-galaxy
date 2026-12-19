@@ -1,7 +1,8 @@
-export const TAU = Math.PI * 2;
-export const OMEGA_PATTERN = TAU / 480;
-const CORE_R = 0.12;
-const V_FLAT = (TAU / 180) / -Math.expm1(-1 / CORE_R);
+export const TAU = 2 * Math.PI;
+export const STEP = 1 / 240;
+export const SOFTENING = 0.045;
+export const MIN_COUNT = 32;
+export const MAX_COUNT = 768;
 
 function seededRandom(initialSeed) {
   let seed = initialSeed;
@@ -14,68 +15,100 @@ function seededRandom(initialSeed) {
   };
 }
 
-export function orbitalSpeed(radius) {
-  const r = Math.max(radius, 1e-3);
-  return V_FLAT * -Math.expm1(-r / CORE_R) / r;
-}
-
-export function relativePhase(star, time, patternSpeed = OMEGA_PATTERN) {
-  return star.phase + (star.omega - patternSpeed) * time;
-}
-
-export function orbitPosition(star, time, patternSpeed = OMEGA_PATTERN, out = [0, 0]) {
-  const theta = relativePhase(star, time, patternSpeed);
-  const ex = star.a * Math.cos(theta);
-  const ey = star.a * star.axis * Math.sin(theta);
-  const orientation = star.orient + patternSpeed * time;
-  const cos = Math.cos(orientation);
-  const sin = Math.sin(orientation);
-  const radiusScale = 1 + star.jitter;
-  out[0] = (ex * cos - ey * sin) * radiusScale;
-  out[1] = (ex * sin + ey * cos) * radiusScale;
-  return out;
-}
-
 function numberParam(params, name, fallback, min, max) {
   const raw = params.get(name)?.trim();
-  if (!raw) return fallback;
-  const value = Number(raw);
+  const value = raw ? Number(raw) : NaN;
   return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 
 export function readOptions(params) {
   return {
-    axis: numberParam(params, "axis", 0.7, 0.1, 1),
-    twist: numberParam(params, "twist", 1.1, -6, 6),
     seed: numberParam(params, "seed", 1, 1, 0xffffffff) >>> 0,
-    speed: numberParam(params, "speed", 1, -60, 60),
-    startTime: numberParam(params, "t", 0, -1e6, 1e6),
-    count: numberParam(params, "n", undefined, 1, 12000),
+    count: Math.round(numberParam(params, "n", 480, MIN_COUNT, MAX_COUNT)),
+    gravity: numberParam(params, "gravity", 1, 0, 2),
     still: params.has("still"),
     measure: params.has("measure"),
   };
 }
 
-export function makeStars(count, { seed, axis, twist }) {
-  const rand = seededRandom(seed);
-  const span = 1 - Math.exp(-1.1 / 0.35);
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const bulge = rand() < 0.1;
-    const a = bulge ? Math.min(0.3, 0.08 * Math.sqrt(-2 * Math.log(1 - rand()))) : 0.05 - 0.35 * Math.log(1 - rand() * span);
-    out.push({
-      a,
-      axis: bulge ? 1 : axis,
-      orient: bulge ? rand() * TAU : twist * Math.log(a / 0.05),
-      omega: orbitalSpeed(a),
-      phase: rand() * TAU,
-      jitter: (rand() - 0.5) * 0.04,
-      twinklePhase: rand() * TAU,
-      twinkleRate: TAU / (5 + 3 * rand()),
-      glint: rand() < 0.015 ? (a < 0.15 ? "#c98a1a" : rand() < 0.5 ? "#4a7bd0" : "#d0608a") : null,
-      x: 0,
-      y: 0,
-    });
+export function updateForces(state) {
+  const { stars, gravity, softening } = state;
+  const eps2 = softening * softening;
+  for (const star of stars) star.ax = star.ay = 0;
+  if (gravity === 0) return;
+  for (let i = 0; i < stars.length; i++) {
+    const a = stars[i];
+    for (let j = i + 1; j < stars.length; j++) {
+      const b = stars[j];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const r2 = dx * dx + dy * dy + eps2;
+      const factor = gravity / (r2 * Math.sqrt(r2));
+      const fx = dx * factor;
+      const fy = dy * factor;
+      a.ax += b.mass * fx;
+      a.ay += b.mass * fy;
+      b.ax -= a.mass * fx;
+      b.ay -= a.mass * fy;
+    }
   }
-  return out;
+}
+
+export function createSystem(stars, gravity = 1, softening = SOFTENING) {
+  const state = { stars: stars.map(star => ({ ...star })), gravity, softening };
+  updateForces(state);
+  return state;
+}
+
+export function setGravity(state, gravity) {
+  state.gravity = gravity;
+  updateForces(state);
+}
+
+export function advance(state, dt = STEP) {
+  const half = dt / 2;
+  for (const star of state.stars) {
+    star.vx += half * star.ax;
+    star.vy += half * star.ay;
+    star.x += dt * star.vx;
+    star.y += dt * star.vy;
+  }
+  updateForces(state);
+  for (const star of state.stars) {
+    star.vx += half * star.ax;
+    star.vy += half * star.ay;
+  }
+}
+
+export function createDisk({ count, seed, gravity }) {
+  const random = seededRandom(seed);
+  const stars = Array.from({ length: count }, () => {
+    const radius = 0.07 + 0.99 * Math.sqrt(random());
+    const angle = TAU * random();
+    return {
+      x: radius * Math.cos(angle),
+      y: radius * Math.sin(angle),
+      vx: 0,
+      vy: 0,
+      mass: 1 / count,
+      glint: random() < 0.02 ? "#4a7bd0" : null,
+    };
+  });
+  const state = createSystem(stars, 1);
+  let netVX = 0;
+  let netVY = 0;
+  for (const star of state.stars) {
+    const r = Math.hypot(star.x, star.y);
+    const speed = 0.93 * Math.sqrt(Math.max(0, -(star.x * star.ax + star.y * star.ay)));
+    star.vx = -speed * star.y / r;
+    star.vy = speed * star.x / r;
+    netVX += star.vx / count;
+    netVY += star.vy / count;
+  }
+  for (const star of state.stars) {
+    star.vx -= netVX;
+    star.vy -= netVY;
+  }
+  setGravity(state, gravity);
+  return state;
 }

@@ -2,7 +2,7 @@
 
 A calm screen: an ASCII spiral galaxy turning slowly on white paper, with chill music composed on the fly.
 
-See it at https://inuverse44.github.io/ascii-galaxy/. The published site is the silent density-wave prototype (`prototypes/density-wave/`). The older grid version remains available for local development with `npm run dev` (press ♪ to enable its audio).
+See it at https://inuverse44.github.io/ascii-galaxy/. The published site is the silent self-gravitating ASCII disk (`prototypes/density-wave/`). The older grid version remains available for local development with `npm run dev` (press ♪ to enable its audio).
 
 - Requirements: [docs/00-requirements.md](docs/00-requirements.md)
 - Overview design (The Method): [docs/01-overview.md](docs/01-overview.md)

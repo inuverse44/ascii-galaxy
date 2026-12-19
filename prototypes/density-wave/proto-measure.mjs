@@ -30,11 +30,9 @@ for (const [name, width, height, throttle] of [["pc", 1440, 900, 1], ["phone", 3
 for (const [name, width, height] of [["pc", 1440, 900], ["phone", 390, 844]]) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2 });
   const page = await context.newPage();
-  for (const t of [0, 20, 120]) {
-    await page.goto(`${page0}?still&t=${t}`);
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${dir}/shots/${name}-t${t}.png` });
-  }
+  await page.goto(`${page0}?still&measure`);
+  await page.waitForFunction(() => window.frameTimes.length > 0);
+  await page.screenshot({ path: `${dir}/shots/${name}-initial.png` });
   await context.close();
 }
 await browser.close();
