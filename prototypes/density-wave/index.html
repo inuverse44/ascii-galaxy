@@ -3,14 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>density-wave prototype</title>
+<title>ASCII Galaxy · Self-gravitating stars</title>
 <style>
   html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100vh; font-family: ui-monospace, Menlo, monospace; }
+  footer { position: absolute; inset: auto 0 0; padding: .65rem; color: #3f3f3f; background: #fffe; text-align: center; font: .8rem system-ui, sans-serif; }
+  button, label, output, aside { font-family: system-ui, sans-serif; }
+  button { cursor: pointer; min-height: 2.75rem; }
+  #settings-toggle { position: absolute; inset: .75rem auto auto .75rem; min-width: 2.75rem; }
+  aside { position: absolute; inset: 4rem auto auto .75rem; box-sizing: border-box; width: min(18rem, calc(100% - 1.5rem)); max-height: calc(100% - 5rem); overflow: auto; padding: 1rem; background: #fff; color: #202020; border: 1px solid #888; }
+  label { display: block; margin-top: .75rem; }
+  input[type="range"] { display: block; width: 100%; }
+  aside p { font-size: .85rem; }
 </style>
 </head>
 <body>
-<canvas id="sky"></canvas>
-<script src="proto.js"></script>
+<canvas id="sky" role="img" aria-label="Self-gravitating disk drawn with ASCII characters"></canvas>
+<button id="settings-toggle" type="button" aria-label="Simulation settings" aria-controls="settings" aria-expanded="false">☰</button>
+<aside id="settings" aria-label="Simulation settings" hidden>
+  <label for="gravity">Gravity</label>
+  <input id="gravity" type="range" min="0" max="2" step="0.05" aria-describedby="gravity-help">
+  <output id="gravity-value" for="gravity"></output>
+  <p id="gravity-help">Changes the gravitational force immediately. Zero lets stars coast.</p>
+  <label for="count">ASCII star count</label>
+  <input id="count" type="range" min="32" max="768" step="1" aria-describedby="count-help">
+  <output id="count-value" for="count"></output>
+  <p id="count-help">Changing the count restarts the disk with the same total mass.</p>
+  <button id="pause" type="button">Pause</button>
+  <button id="reset" type="button">Reset disk</button>
+</aside>
+<footer>Stars pull on one another. No spiral shape is imposed. This is a simplified 2D stellar disk.</footer>
+<script type="module" src="./proto.js"></script>
 </body>
 </html>
