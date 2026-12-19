@@ -7,13 +7,18 @@
 <style>
   :root {
     color-scheme: dark;
-    background: #0a0f1c;
-    color: #eef3ff;
+    --background: #101116;
+    --dot: #39404C;
+    --star: #EEE9DF;
+    --star-cool: #81A9B8;
+    --star-warm: #E4866B;
+    background: var(--background);
+    color: var(--star);
     font: 1rem/1.5 system-ui, -apple-system, sans-serif;
-    --muted: #aab8d0;
-    --panel: #111a2d;
-    --line: #2d3c59;
-    --accent: #a9d4ff;
+    --muted: #b1adb3;
+    --panel: #1a1b23;
+    --line: var(--dot);
+    --accent: var(--star-cool);
   }
   body { margin: 0; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100dvh; }
@@ -27,7 +32,7 @@
     pointer-events: auto; flex: none; display: grid; place-items: center; width: 3rem; min-height: 3rem;
     border-radius: .9rem; border: 1px solid var(--line); background: var(--panel);
   }
-  #settings-toggle:hover, #settings-toggle[aria-expanded="true"] { background: #223252; }
+  #settings-toggle:hover, #settings-toggle[aria-expanded="true"] { background: #292c35; }
   #settings-toggle svg { width: 1.35rem; height: 1.35rem; }
   #settings-toggle .close-icon, #settings-toggle[aria-expanded="true"] .menu-icon { display: none; }
   #settings-toggle[aria-expanded="true"] .close-icon { display: block; }
@@ -35,16 +40,16 @@
     position: absolute; z-index: 2; inset: 4.7rem auto auto 1rem; box-sizing: border-box;
     width: min(22rem, calc(100% - 2rem)); max-height: calc(100dvh - 5.7rem); overflow: auto; overscroll-behavior: contain;
     padding: 1.1rem; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 1.15rem; box-shadow: 0 1rem 3rem #020613aa;
+    border-radius: 1.15rem; box-shadow: 0 1rem 3rem #08090daa;
   }
   aside h2 { margin: .15rem 0 1rem; font-size: 1.25rem; letter-spacing: -.03em; }
   .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .9rem; font-weight: 650; }
   output { color: var(--accent); font: 600 .85rem ui-monospace, monospace; }
-  input[type="range"] { display: block; box-sizing: border-box; width: 100%; height: 1.75rem; margin: .25rem 0 0; accent-color: #a9d4ff; }
+  input[type="range"] { display: block; box-sizing: border-box; width: 100%; height: 1.75rem; margin: .25rem 0 0; accent-color: var(--star-cool); }
   aside p { color: var(--muted); margin: .15rem 0 1rem; font-size: .8rem; }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
-  .actions button { padding: .45rem .65rem; border-radius: .65rem; border: 1px solid var(--line); background: #192641; font-size: .86rem; font-weight: 650; }
-  .actions button:hover:not(:disabled) { background: #283b60; }
+  .actions button { padding: .45rem .65rem; border-radius: .65rem; border: 1px solid var(--line); background: #22242d; font-size: .86rem; font-weight: 650; }
+  .actions button:hover:not(:disabled) { background: #2e343e; }
   aside nav { margin-top: .85rem; border-top: 1px solid var(--line); }
   aside nav a { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; color: var(--accent); font-size: .86rem; text-decoration-thickness: 1px; text-underline-offset: .22em; }
   footer {
@@ -84,7 +89,7 @@
   </div>
   <nav aria-label="About the simulation"><a href="./validation/index.html">Validation Results <span aria-hidden="true">↗</span></a></nav>
 </aside>
-<footer>No spiral shape is imposed. Glyphs and colors are decorative.</footer>
+<footer>No spiral shape is imposed. The dot grid visualizes projected star density.</footer>
 <script type="module" src="./proto.js"></script>
 </body>
 </html>

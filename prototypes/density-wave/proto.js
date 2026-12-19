@@ -1,9 +1,15 @@
 import { TAU, STEP, MIN_COUNT, MAX_COUNT, advance, createDisk, readOptions, setGravity } from "./model.js";
+import { createFieldGrid, stepFieldGrid } from "./field-grid.js";
 
 const options = readOptions(new URLSearchParams(location.search));
 const TILT = 0.55;
 const GLYPHS = ".:+*oxOX#@%=&";
-const COLORS = ["#a4caff", "#6ee7f2", "#a7efb0", "#ffd18f", "#ff9bb8", "#cbb2ff", "#fff0c3"];
+const styles = getComputedStyle(document.documentElement);
+const color = role => styles.getPropertyValue(`--${role}`).trim();
+const backdrop = color("background");
+const dot = color("dot");
+const starsInk = [color("star"), color("star-cool"), color("star-warm")];
+const inks = [0, 0, 0, 0, 0, 1, 1, 2];
 
 function appearance(count, seed) {
   let state = seed ^ 0x1a9d3f67;
@@ -13,13 +19,15 @@ function appearance(count, seed) {
   };
   return Array.from({ length: count }, () => ({
     glyph: GLYPHS[sample(GLYPHS.length)],
-    ink: COLORS[sample(COLORS.length)],
+    ink: starsInk[inks[sample(inks.length)]],
   }));
 }
 
 const canvas = document.getElementById("sky");
 const ctx = canvas.getContext("2d", { alpha: false });
 let W = 0, H = 0, dpr = 1, scale = 0, cx = 0, cy = 0;
+let field;
+let fieldFresh = true;
 let system = createDisk(options);
 let stars = system.stars;
 let identities = appearance(stars.length, options.seed);
@@ -29,6 +37,8 @@ function resize() {
   ({ width: W, height: H } = canvas.getBoundingClientRect());
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
+  field = createFieldGrid(W, H);
+  fieldFresh = true;
   scale = (W > H ? 0.55 * Math.min(W, H * 1.6) : 0.9 * W) / 2;
   cx = W > H ? W * 0.62 : W * 0.5;
   cy = W > H ? H * 0.5 : H * 0.4;
@@ -57,10 +67,29 @@ function updateDensity() {
   }
 }
 
+function drawField() {
+  const { pitch, cols, rows, left, top, dx, dy } = field;
+  const radius = pitch < 25 ? 0.85 : 1;
+  ctx.fillStyle = dot;
+  ctx.beginPath();
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const i = row * cols + col;
+      const x = left + col * pitch + dx[i];
+      const y = top + row * pitch + dy[i];
+      if (x < -radius || x > W + radius || y < -radius || y > H + radius) continue;
+      ctx.moveTo(x + radius, y);
+      ctx.arc(x, y, radius, 0, TAU);
+    }
+  }
+  ctx.fill();
+}
+
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#0a0f1c";
+  ctx.fillStyle = backdrop;
   ctx.fillRect(0, 0, W, H);
+  drawField();
   const base = Math.max(10, Math.min(17, W / 88));
   const buckets = new Map();
   for (let i = 0; i < stars.length; i++) {
@@ -132,6 +161,7 @@ function resetDisk() {
   system = createDisk({ ...options, count: count.valueAsNumber, gravity: gravity.valueAsNumber });
   stars = system.stars;
   identities = appearance(stars.length, options.seed);
+  fieldFresh = true;
   previous = undefined;
   accumulator = 0;
   schedule();
@@ -168,7 +198,8 @@ function schedule() {
 function frame(now) {
   pending = undefined;
   const animate = !paused && !reducedMotion.matches;
-  if (animate && previous !== undefined) accumulator += Math.min(0.05, (now - previous) / 1000) * 0.35;
+  const elapsed = animate && previous !== undefined ? Math.min(0.05, (now - previous) / 1000) : 0;
+  accumulator += elapsed * 0.35;
   previous = animate ? now : undefined;
   const before = frameTimes ? performance.now() : 0;
   while (animate && accumulator >= STEP) {
@@ -176,6 +207,10 @@ function frame(now) {
     accumulator -= STEP;
   }
   updateDensity();
+  if (fieldFresh || elapsed > 0) {
+    stepFieldGrid(field, stars, fieldFresh ? 1 : -Math.expm1(-elapsed * 10));
+    fieldFresh = false;
+  }
   draw();
   if (frameTimes) {
     frameTimes.push(performance.now() - before);
