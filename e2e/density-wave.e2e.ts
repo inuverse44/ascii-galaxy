@@ -36,7 +36,7 @@ test("reduced motion draws a still that survives resizing", async ({ page }) => 
   await expect.poll(frameCount).toBe(2);
   expect(await sky.evaluate((canvas: HTMLCanvasElement) => {
     const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-    return pixels.some((value, index) => index % 4 === 0 && value < 250);
+    return pixels.some((value, index) => index % 4 === 0 && value > 100);
   })).toBe(true);
 });
 
@@ -93,3 +93,86 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 844 
     await expect(page.getByRole("button", { name: "Simulation settings" })).toBeVisible();
   });
 }
+
+test("a seeded disk retains diverse, stable colors and glyphs after evolving", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    let callback: FrameRequestCallback | undefined;
+    let glyphs: { glyph: string; ink: string; x: number; y: number }[] = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    window.requestAnimationFrame = next => { callback = next; return 1; };
+    CanvasRenderingContext2D.prototype.fillText = function (glyph, x, y, maxWidth) {
+      if (this.canvas.id === "sky") glyphs.push({ glyph, ink: String(this.fillStyle), x, y });
+      fillText.call(this, glyph, x, y, maxWidth);
+    };
+    Reflect.set(window, "probeFrame", (at: number) => {
+      glyphs = [];
+      const run = callback;
+      callback = undefined;
+      run?.(at);
+      return glyphs;
+    });
+  });
+  await page.goto(landing + "?n=160&seed=19");
+  const { first, late, visible } = await page.evaluate(() => {
+    const probe = Reflect.get(window, "probeFrame");
+    const first = probe(0);
+    let late = first;
+    for (let frame = 1; frame <= 480; frame++) late = probe(frame * 50);
+    const visible = late.filter(({ x, y }: { x: number; y: number }) => x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight);
+    return { first, late, visible };
+  });
+  type Mark = { glyph: string; ink: string; x: number; y: number };
+  const identity = (marks: Mark[]) => marks.map(mark => mark.glyph + mark.ink).sort();
+  expect(late).not.toEqual(first);
+  expect(identity(late)).toEqual(identity(first));
+  expect(new Set(visible.map((mark: Mark) => mark.glyph)).size).toBeGreaterThanOrEqual(6);
+  expect(new Set(visible.map((mark: Mark) => mark.ink)).size).toBe(3);
+});
+
+test("the dot grid moves with the simulated disk and is static when paused or reduced", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.addInitScript(() => {
+    let callback: FrameRequestCallback | undefined;
+    let dots: number[][] = [];
+    const arc = CanvasRenderingContext2D.prototype.arc;
+    window.requestAnimationFrame = next => { callback = next; return 1; };
+    CanvasRenderingContext2D.prototype.arc = function (x, y, radius, start, end, anticlockwise) {
+      if (this.canvas.id === "sky") dots.push([x, y]);
+      arc.call(this, x, y, radius, start, end, anticlockwise);
+    };
+    Reflect.set(window, "dotsAt", (at: number) => {
+      dots = [];
+      const run = callback;
+      callback = undefined;
+      run?.(at);
+      return dots;
+    });
+  });
+  await page.goto(landing + "?n=160&seed=19&gravity=0");
+  const frames = await page.evaluate(() => {
+    const dotsAt = Reflect.get(window, "dotsAt");
+    const first = dotsAt(0);
+    let later = first;
+    for (let frame = 1; frame <= 65; frame++) later = dotsAt(frame * 50);
+    return { first, later };
+  });
+  expect(frames.first.length).toBeGreaterThan(600);
+  expect(frames.later).not.toEqual(frames.first);
+  await page.getByRole("button", { name: "Simulation settings" }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  const paused = await page.evaluate(() => {
+    const dotsAt = Reflect.get(window, "dotsAt");
+    return [dotsAt(3400), dotsAt(5000)];
+  });
+  expect(paused[0].length).toBeGreaterThan(600);
+  expect(paused[1]).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const reduced = await page.evaluate(() => {
+    const dotsAt = Reflect.get(window, "dotsAt");
+    return [dotsAt(0), dotsAt(3000)];
+  });
+  expect(reduced[0]).toEqual(frames.first);
+  expect(reduced[1]).toEqual([]);
+});
