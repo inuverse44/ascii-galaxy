@@ -2,18 +2,31 @@ import { TAU, STEP, MIN_COUNT, MAX_COUNT, advance, createDisk, readOptions, setG
 
 const options = readOptions(new URLSearchParams(location.search));
 const TILT = 0.55;
-const RAMP = " .:;t%SX8#@";
+const GLYPHS = ".:+*oxOX#@%=&";
+const COLORS = ["#a4caff", "#6ee7f2", "#a7efb0", "#ffd18f", "#ff9bb8", "#cbb2ff", "#fff0c3"];
+
+function appearance(count, seed) {
+  let state = seed ^ 0x1a9d3f67;
+  const sample = length => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return Math.floor(state / 4294967296 * length);
+  };
+  return Array.from({ length: count }, () => ({
+    glyph: GLYPHS[sample(GLYPHS.length)],
+    ink: COLORS[sample(COLORS.length)],
+  }));
+}
 
 const canvas = document.getElementById("sky");
 const ctx = canvas.getContext("2d", { alpha: false });
 let W = 0, H = 0, dpr = 1, scale = 0, cx = 0, cy = 0;
 let system = createDisk(options);
 let stars = system.stars;
+let identities = appearance(stars.length, options.seed);
 
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth;
-  H = window.innerHeight;
+  ({ width: W, height: H } = canvas.getBoundingClientRect());
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   scale = (W > H ? 0.55 * Math.min(W, H * 1.6) : 0.9 * W) / 2;
@@ -46,31 +59,33 @@ function updateDensity() {
 
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#0a0f1c";
   ctx.fillRect(0, 0, W, H);
-  const base = Math.max(8, Math.min(15, W / 100));
+  const base = Math.max(10, Math.min(17, W / 88));
   const buckets = new Map();
-  for (const s of stars) {
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i];
+    const { glyph, ink } = identities[i];
     const K = 1.5;
     const mean = s.cell >= 0 ? ringMean[Math.floor(s.cell / SECTORS)] : 0;
     const contrast = s.cell >= 0 ? (density[s.cell] + K) / (mean + K) : 0;
     const d = Math.max(0, Math.min(1, 0.6 * (contrast - 0.8) + 0.8 * Math.exp(-s.r / 0.15)));
-    const level = Math.max(1, Math.min(RAMP.length - 1, Math.round(d * (RAMP.length - 1))));
     const sizeStep = Math.min(4, Math.floor(d * 5));
-    const ink = s.glint ?? `rgba(20,20,20,${(0.3 + 0.45 * d).toFixed(1)})`;
     const key = `${sizeStep}|${ink}`;
     let b = buckets.get(key);
     if (!b) buckets.set(key, (b = { sizeStep, ink, items: [] }));
-    b.items.push(s, RAMP[level]);
+    b.items.push(s, glyph);
   }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const b of buckets.values()) {
-    ctx.font = `600 ${(base * (0.6 + 0.12 * b.sizeStep)).toFixed(1)}px ui-monospace, Menlo, monospace`;
+    ctx.font = `600 ${(base * (0.76 + 0.12 * b.sizeStep)).toFixed(1)}px ui-monospace, "SF Mono", Consolas, monospace`;
     ctx.fillStyle = b.ink;
+    ctx.globalAlpha = 0.68 + 0.08 * b.sizeStep;
     const it = b.items;
     for (let k = 0; k < it.length; k += 2) ctx.fillText(it[k + 1], it[k].px, it[k].py);
   }
+  ctx.globalAlpha = 1;
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -116,6 +131,7 @@ count.addEventListener("input", () => {
 function resetDisk() {
   system = createDisk({ ...options, count: count.valueAsNumber, gravity: gravity.valueAsNumber });
   stars = system.stars;
+  identities = appearance(stars.length, options.seed);
   previous = undefined;
   accumulator = 0;
   schedule();

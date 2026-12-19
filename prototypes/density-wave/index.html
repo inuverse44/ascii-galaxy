@@ -5,36 +5,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASCII Galaxy · Self-gravitating stars</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
-  canvas { display: block; width: 100vw; height: 100vh; font-family: ui-monospace, Menlo, monospace; }
-  footer { position: absolute; inset: auto 0 0; padding: .65rem; color: #3f3f3f; background: #fffe; text-align: center; font: .8rem system-ui, sans-serif; }
-  button, label, output, aside { font-family: system-ui, sans-serif; }
-  button { cursor: pointer; min-height: 2.75rem; }
-  #settings-toggle { position: absolute; inset: .75rem auto auto .75rem; min-width: 2.75rem; }
-  aside { position: absolute; inset: 4rem auto auto .75rem; box-sizing: border-box; width: min(18rem, calc(100% - 1.5rem)); max-height: calc(100% - 5rem); overflow: auto; padding: 1rem; background: #fff; color: #202020; border: 1px solid #888; }
-  label { display: block; margin-top: .75rem; }
-  input[type="range"] { display: block; width: 100%; }
-  aside p { font-size: .85rem; }
-  aside nav { margin-top: 1rem; }
+  :root {
+    color-scheme: dark;
+    background: #0a0f1c;
+    color: #eef3ff;
+    font: 1rem/1.5 system-ui, -apple-system, sans-serif;
+    --muted: #aab8d0;
+    --panel: #111a2d;
+    --line: #2d3c59;
+    --accent: #a9d4ff;
+  }
+  body { margin: 0; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100dvh; }
+  .masthead { position: absolute; z-index: 1; inset: 1rem 1rem auto; display: flex; align-items: center; gap: .75rem; pointer-events: none; }
+  .brand { margin: 0; font-size: clamp(1.2rem, 3vw, 1.7rem); letter-spacing: -.045em; line-height: 1.1; }
+  .eyebrow { color: var(--muted); font-size: .69rem; letter-spacing: .14em; text-transform: uppercase; }
+  button { font: inherit; color: inherit; min-height: 2.75rem; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .55; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #settings-toggle {
+    pointer-events: auto; flex: none; display: grid; place-items: center; width: 3rem; min-height: 3rem;
+    border-radius: .9rem; border: 1px solid var(--line); background: var(--panel);
+  }
+  #settings-toggle:hover, #settings-toggle[aria-expanded="true"] { background: #223252; }
+  #settings-toggle svg { width: 1.35rem; height: 1.35rem; }
+  #settings-toggle .close-icon, #settings-toggle[aria-expanded="true"] .menu-icon { display: none; }
+  #settings-toggle[aria-expanded="true"] .close-icon { display: block; }
+  aside {
+    position: absolute; z-index: 2; inset: 4.7rem auto auto 1rem; box-sizing: border-box;
+    width: min(22rem, calc(100% - 2rem)); max-height: calc(100dvh - 5.7rem); overflow: auto; overscroll-behavior: contain;
+    padding: 1.1rem; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 1.15rem; box-shadow: 0 1rem 3rem #020613aa;
+  }
+  aside h2 { margin: .15rem 0 1rem; font-size: 1.25rem; letter-spacing: -.03em; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .9rem; font-weight: 650; }
+  output { color: var(--accent); font: 600 .85rem ui-monospace, monospace; }
+  input[type="range"] { display: block; box-sizing: border-box; width: 100%; height: 1.75rem; margin: .25rem 0 0; accent-color: #a9d4ff; }
+  aside p { color: var(--muted); margin: .15rem 0 1rem; font-size: .8rem; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+  .actions button { padding: .45rem .65rem; border-radius: .65rem; border: 1px solid var(--line); background: #192641; font-size: .86rem; font-weight: 650; }
+  .actions button:hover:not(:disabled) { background: #283b60; }
+  aside nav { margin-top: .85rem; border-top: 1px solid var(--line); }
+  aside nav a { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; color: var(--accent); font-size: .86rem; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+  footer {
+    position: absolute; inset: auto 1rem max(1rem, env(safe-area-inset-bottom)); pointer-events: none;
+    color: var(--muted); text-align: center; font-size: clamp(.69rem, 2.8vw, .78rem);
+    text-shadow: 0 1px 4px #000;
+  }
+  @media (max-width: 480px) {
+    .masthead { inset: .75rem .75rem auto; }
+    aside { inset: 4.4rem auto auto .75rem; width: calc(100% - 1.5rem); max-height: calc(100dvh - 5.15rem); }
+  }
 </style>
 </head>
 <body>
 <canvas id="sky" role="img" aria-label="Self-gravitating disk drawn with ASCII characters"></canvas>
-<button id="settings-toggle" type="button" aria-label="Simulation settings" aria-controls="settings" aria-expanded="false">☰</button>
+<header class="masthead">
+  <button id="settings-toggle" type="button" aria-label="Simulation settings" aria-controls="settings" aria-expanded="false">
+    <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <svg class="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  </button>
+  <div>
+    <div class="eyebrow">Stellar disk</div>
+    <h1 class="brand">ASCII Galaxy</h1>
+  </div>
+</header>
 <aside id="settings" aria-label="Simulation settings" hidden>
-  <label for="gravity">Gravity</label>
+  <h2>Simulation settings</h2>
+  <div class="field-head"><label for="gravity">Gravity</label><output id="gravity-value" for="gravity"></output></div>
   <input id="gravity" type="range" min="0" max="2" step="0.05" aria-describedby="gravity-help">
-  <output id="gravity-value" for="gravity"></output>
   <p id="gravity-help">Changes the gravitational force immediately. Zero lets stars coast.</p>
-  <label for="count">ASCII star count</label>
+  <div class="field-head"><label for="count">ASCII star count</label><output id="count-value" for="count"></output></div>
   <input id="count" type="range" min="32" max="768" step="1" aria-describedby="count-help">
-  <output id="count-value" for="count"></output>
   <p id="count-help">Changing the count restarts the disk with the same total mass.</p>
-  <button id="pause" type="button">Pause</button>
-  <button id="reset" type="button">Reset disk</button>
-  <nav aria-label="About the simulation"><a href="./validation/index.html">Validation Results</a></nav>
+  <div class="actions">
+    <button id="pause" type="button">Pause</button>
+    <button id="reset" type="button">Reset disk</button>
+  </div>
+  <nav aria-label="About the simulation"><a href="./validation/index.html">Validation Results <span aria-hidden="true">↗</span></a></nav>
 </aside>
-<footer>Stars pull on one another. No spiral shape is imposed. This is a simplified 2D stellar disk.</footer>
+<footer>No spiral shape is imposed. Glyphs and colors are decorative.</footer>
 <script type="module" src="./proto.js"></script>
 </body>
 </html>
