@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { STEP, advance, createDisk, createSystem, readOptions, setGravity } from "./model.js";
+import { MAX_COUNT, STEP, advance, createDisk, createSystem, readOptions, setGravity } from "./model.js";
 
 const binary = [
   { x: -0.5, y: 0, vx: 0, vy: -0.5, mass: 0.5 },
@@ -76,5 +76,5 @@ test("count changes particle mass, not total disk mass", () => {
     expect(stars).toHaveLength(count);
     expect(stars.reduce((sum, star) => sum + star.mass, 0)).toBeCloseTo(1, 12);
   }
-  expect(readOptions(new URLSearchParams("n=1e10&gravity=Infinity"))).toMatchObject({ count: 768, gravity: 1 });
+  expect(readOptions(new URLSearchParams("n=1e10&gravity=Infinity"))).toMatchObject({ count: MAX_COUNT, gravity: 1 });
 });

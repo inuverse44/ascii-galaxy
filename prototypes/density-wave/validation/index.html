@@ -29,8 +29,25 @@
   <p>In an offline calculation, a two-armed spiral grew under the stellar disk’s own gravity. Its pattern speed and linear growth rate were close to the values in <a href="https://academic.oup.com/mnras/article/517/2/2610/6747152">Sellwood and Carlberg (2022), Table 2</a>.</p>
   <p class="note"><strong>These results do not validate the animation.</strong> The browser evolves a different, smaller disk. It does not run the offline spiral benchmark described below.</p>
 
+  <section id="browser-spiral" aria-labelledby="browser-spiral-heading">
+    <h2 id="browser-spiral-heading">Cold disk with polar Fourier-mesh self-gravity (current browser model)</h2>
+    <p>The earlier hot isotropic disk had Toomre <i>Q</i> &ge; 2.87 everywhere, which suppresses swing amplification at any particle count. The current browser model replaces it with a cold, rotation-supported disk (mid-disk Toomre <i>Q</i> &approx; 1.22 with an inner <i>Q</i>-barrier and a 4th-power Zang-like inner cutout, plus 8% warm bulge stars) inside a rigid Burkert halo (<i>r</i><sub>c</sub> = 0.75, <i>M</i><sub>halo</sub>(&lt;1.80) = 0.80) and compact Plummer bulge (<i>M</i><sub>b</sub> = 0.50, <i>a</i><sub>b</sub> = 0.16). Self-gravity is solved on a Plummer-softened polar Fourier mesh (<i>m</i> = 0, 2, 3, 4; 64 radial rings; &epsilon; = 0.08) with no imposed spiral.</p>
+    <table>
+      <caption>Live polar-mesh self-gravity vs. matched frozen axisymmetric control at 2,400 particles (<i>t</i> = 0–28, <code>spiral-bench.mjs</code>)</caption>
+      <thead>
+        <tr><th scope="col">Seed</th><th scope="col">Live <i>A</i><sub>2</sub></th><th scope="col">Frozen <i>A</i><sub>2</sub></th><th scope="col">Windows</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>0.354</td><td>0.066</td><td>8 / 0</td></tr>
+        <tr><th scope="row">7</th><td>0.348</td><td>0.068</td><td>11 / 0</td></tr>
+        <tr><th scope="row">19</th><td>0.264</td><td>0.066</td><td>0 / 0</td></tr>
+      </tbody>
+    </table>
+    <p>In seeds 1 and 7, coherent trailing two-armed spirals wind across all four radial rings (0.45–1.53) and rotate at a shared pattern speed (&Omega;<sub>p</sub> &approx; 0.92–0.97) over four-time-unit windows; seed 19 also reaches 4&times; the frozen control amplitude alongside transient <i>m</i> = 3 competition. Every matched frozen-field control stays near Poisson noise with 0 passing windows.</p>
+  </section>
+
   <section id="particle-count" aria-labelledby="particle-count-heading">
-    <h2 id="particle-count-heading">What changed with more particles</h2>
+    <h2 id="particle-count-heading">What changed with more particles (earlier hot isotropic disk)</h2>
     <p>In an offline disk with a rigid Burkert halo, the radius enclosing 90% of the stellar mass varied less at higher particle counts. None of these runs showed a two-armed spiral that passed the coherence test.</p>
     <table>
       <caption>Worst radius change and passing spiral windows across four live runs at each count</caption>

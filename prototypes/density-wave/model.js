@@ -2,7 +2,8 @@ export const TAU = 2 * Math.PI;
 export const STEP = 1 / 240;
 export const SOFTENING = 0.045;
 export const MIN_COUNT = 32;
-export const MAX_COUNT = 768;
+export const MAX_COUNT = 4096;
+export const DEFAULT_COUNT = 2400;
 
 function seededRandom(initialSeed) {
   let seed = initialSeed;
@@ -24,7 +25,7 @@ function numberParam(params, name, fallback, min, max) {
 export function readOptions(params) {
   return {
     seed: numberParam(params, "seed", 1, 1, 0xffffffff) >>> 0,
-    count: Math.round(numberParam(params, "n", 480, MIN_COUNT, MAX_COUNT)),
+    count: Math.round(numberParam(params, "n", DEFAULT_COUNT, MIN_COUNT, MAX_COUNT)),
     gravity: Math.round(numberParam(params, "gravity", 1, 0, 2) * 20) / 20,
     still: params.has("still"),
     measure: params.has("measure"),
@@ -32,7 +33,11 @@ export function readOptions(params) {
 }
 
 export function updateForces(state) {
-  const { stars, gravity, softening, background, liveFraction } = state;
+  const { stars, gravity, softening, background, liveFraction, forceSolver } = state;
+  if (forceSolver) {
+    forceSolver(state);
+    return;
+  }
   const pairGravity = gravity * liveFraction;
   const eps2 = softening * softening;
   for (const star of stars) star.ax = star.ay = 0;
@@ -64,8 +69,8 @@ export function updateForces(state) {
   }
 }
 
-export function createSystem(stars, gravity = 1, softening = SOFTENING, { background, liveFraction = 1 } = {}) {
-  const state = { stars: stars.map(star => ({ ...star })), gravity, softening, background, liveFraction };
+export function createSystem(stars, gravity = 1, softening = SOFTENING, { background, liveFraction = 1, forceSolver } = {}) {
+  const state = { stars: stars.map(star => ({ ...star })), gravity, softening, background, liveFraction, forceSolver };
   updateForces(state);
   return state;
 }

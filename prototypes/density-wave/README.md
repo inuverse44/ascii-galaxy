@@ -2,18 +2,16 @@
 
 Serve the published landing locally with `npx vite prototypes/density-wave --host 127.0.0.1 --port 5175 --strictPort` and open <http://127.0.0.1:5175/>. It is silent. The older grid version remains available for local development only.
 
-Each ASCII character is an equal-mass star particle in a two-dimensional disk. The live disk has unit mass and uses full Plummer-softened pairwise forces, with softening 0.045. The spherical rigid Burkert halo has core radius 0.90 and encloses 2.5 disk masses inside the disk edge at radius 1.80. There is no gas, responsive halo, fitted galaxy, or imposed spiral. The kick–drift–kick integrator uses a fixed 1/240 time step.
+Each ASCII character is an equal-mass star particle in a two-dimensional disk (default 2,400 stars, total mass 1). Self-gravity is computed with a Plummer-softened polar Fourier mesh (`polar-mesh.js`, modes $m = 0, 2, 3, 4$, softening $0.08$, 64 radial rings; $m = 1$ is omitted to prevent artificial dipole sloshing against a fixed halo center). The rigid background combines a spherical Burkert dark matter halo (core radius $0.75$, enclosing $0.80$ disk masses within $r = 1.80$) and a compact Plummer central bulge (mass $0.50$, scale $0.16$). There is no imposed spiral potential or prescribed spiral orbit. The kick–drift–kick integrator uses a fixed $1/240$ time step at playback rate $0.85$.
 
-The initial surface density is proportional to \((1-(R/1.80)^2)^4\) inside the disk edge. The initial prograde distribution is a function of energy within the prograde half-plane. Integrating that distribution over the half velocity plane recovers the prescribed surface density in the combined smooth disk and halo potential. Only the live particles and the halo contribute to the evolving force.
+The active stellar disk uses a Zang-like 4th-power inner cutout ($r_{\text{in}} = 0.46$) and smooth outer taper ($r_{\text{edge}} = 2.0$) together with a small warm central bulge star population (8% of particles). Velocities are initialized from the Jeans asymmetric-drift equilibrium with mid-disk Toomre $Q \approx 1.22$ and an inner $Q$-barrier, placing the disk in the $m = 2$ swing-amplification regime ($X_2 \approx 1.7\text{–}2.3$) so grand-design two-armed spirals emerge spontaneously from self-gravity.
 
-**Simulation settings** changes gravity or the ASCII count. Changing count resets the disk without changing its total mass. Changing gravity changes accelerations without rescaling velocities; zero lets stars coast. **Show dark matter halo** changes visibility only. The mist maps the projected halo density with a display contrast curve and fade and is off by default. Click or tap outside the panel, or press Escape, to close it.
+**Simulation settings** changes gravity or the ASCII count (32–4,096). Changing count resets the disk without changing its total mass. Changing gravity changes accelerations without rescaling velocities; zero lets stars coast. **Show dark matter halo** changes visibility only. The mist maps the projected Burkert halo density with a display contrast curve and fade and is off by default. Click or tap outside the panel, or press Escape, to close it.
 
-Query parameters: `n`, `gravity`, `seed`, `still`, `measure`. Reproduce the disk retention and live/frozen angular measurements from the repository root:
+Query parameters: `n`, `gravity`, `seed`, `still`, `measure`. Reproduce the live-vs-frozen two-arm emergence measurements from the repository root:
 
 ```sh
-node scripts/halo-bench.mjs 1 480 21
-node scripts/halo-bench.mjs 7 480 21
-node scripts/halo-bench.mjs 19 480 21
+node scripts/spiral-bench.mjs 2400 28 1,7,19
 ```
 
-The default 480-star runs met the one-minute radial-distribution gates. These gates do not test spiral structure. The offline two-arm experiment on the English validation page used a different disk and a deliberately seeded instability.
+The earlier direct-sum hot-disk benchmark (`scripts/halo-bench.mjs`) remains available for comparison.

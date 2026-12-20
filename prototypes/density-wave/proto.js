@@ -1,15 +1,15 @@
 import { TAU, STEP, MIN_COUNT, MAX_COUNT, advance, createSystem, readOptions, setGravity } from "./model.js";
 import { createFieldGrid, stepFieldGrid } from "./field-grid.js";
+import { buildSpiralDisk } from "./halo.js";
 
-import { PLAYBACK_RATE } from "./equilibrium.js";
-import { buildHaloDisk } from "./halo.js";
-
+const PLAYBACK_RATE = 0.85;
 const params = new URLSearchParams(location.search);
 const options = readOptions(params);
-const equilibrium = buildHaloDisk();
-const initialize = settings => createSystem(equilibrium.particles(settings), settings.gravity, undefined, equilibrium);
+const equilibrium = buildSpiralDisk();
+const initialize = settings =>
+  createSystem(equilibrium.particles(settings), settings.gravity, equilibrium.mesh.softening, equilibrium);
 let steps = 0;
-const TILT = 0.55;
+const TILT = 0.68;
 const GLYPHS = ".:+*oxOX#@%=&";
 const styles = getComputedStyle(document.documentElement);
 const color = role => styles.getPropertyValue(`--${role}`).trim();
@@ -22,7 +22,7 @@ function appearance(count, seed) {
   let state = seed ^ 0x1a9d3f67;
   const sample = length => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return Math.floor(state / 4294967296 * length);
+    return Math.floor((state / 4294967296) * length);
   };
   return Array.from({ length: count }, () => ({
     glyph: GLYPHS[sample(GLYPHS.length)],
@@ -35,13 +35,13 @@ const ctx = canvas.getContext("2d", { alpha: false });
 let W = 0, H = 0, dpr = 1, scale = 0, cx = 0, cy = 0;
 let field;
 let haloMist;
-const MIST_EDGE = 3;
+const MIST_EDGE = 3.2;
 const haloColumn = equilibrium.halo.column(0);
 const mistStops = Array.from({ length: 25 }, (_, i) => {
   const fraction = i / 24;
   const column = equilibrium.halo.column(MIST_EDGE * fraction) / haloColumn;
-  const fade = 1 - fraction**6;
-  return [fraction, 0.24 * column**0.65 * fade];
+  const fade = 1 - fraction ** 6;
+  return [fraction, 0.24 * column ** 0.65 * fade];
 });
 let fieldFresh = true;
 let system = initialize(options);
@@ -55,9 +55,9 @@ function resize() {
   canvas.height = Math.round(H * dpr);
   field = createFieldGrid(W, H);
   fieldFresh = true;
-  scale = (W > H ? 0.55 * Math.min(W, H * 1.6) : 0.9 * W) / 2;
-  cx = W > H ? W * 0.62 : W * 0.5;
-  cy = W > H ? H * 0.5 : H * 0.4;
+  scale = (W > H ? 0.40 * Math.min(W, H * 1.45) : 0.56 * W) / 2;
+  cx = W > H ? W * 0.56 : W * 0.5;
+  cy = W > H ? H * 0.52 : H * 0.44;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const radius = MIST_EDGE * scale;
   haloMist = radius > 0 ? ctx.createRadialGradient(cx, cy, 0, cx, cy, radius) : undefined;
@@ -66,8 +66,9 @@ function resize() {
   }
 }
 
-const RINGS = 24, SECTORS = 48, RMAX = 1.2;
+const RINGS = 28, SECTORS = 48, RMAX = 2.2;
 const density = new Float32Array(RINGS * SECTORS);
+const smoothed = new Float32Array(RINGS * SECTORS);
 const ringMean = new Float32Array(RINGS);
 
 function updateDensity() {
@@ -83,8 +84,16 @@ function updateDensity() {
     if (s.cell >= 0) density[s.cell]++;
   }
   for (let k = 0; k < RINGS; k++) {
+    const base = k * SECTORS;
     let sum = 0;
-    for (let q = 0; q < SECTORS; q++) sum += density[k * SECTORS + q];
+    for (let q = 0; q < SECTORS; q++) {
+      const left = density[base + ((q + SECTORS - 1) % SECTORS)];
+      const center = density[base + q];
+      const right = density[base + ((q + 1) % SECTORS)];
+      const val = 0.25 * left + 0.5 * center + 0.25 * right;
+      smoothed[base + q] = val;
+      sum += val;
+    }
     ringMean[k] = sum / SECTORS;
   }
 }
@@ -119,15 +128,15 @@ function draw() {
   ctx.fillRect(0, 0, W, H);
   drawHalo();
   drawField();
-  const base = Math.max(10, Math.min(17, W / 88));
+  const base = Math.max(7.5, Math.min(13.5, W / 112));
   const buckets = new Map();
   for (let i = 0; i < stars.length; i++) {
     const s = stars[i];
     const { glyph, ink } = identities[i];
-    const K = 1.5;
+    const K = 1.6;
     const mean = s.cell >= 0 ? ringMean[Math.floor(s.cell / SECTORS)] : 0;
-    const contrast = s.cell >= 0 ? (density[s.cell] + K) / (mean + K) : 0;
-    const d = Math.max(0, Math.min(1, 0.6 * (contrast - 0.8) + 0.8 * Math.exp(-s.r / 0.15)));
+    const contrast = s.cell >= 0 ? (smoothed[s.cell] + K) / (mean + K) : 0;
+    const d = Math.max(0, Math.min(1, 0.72 * (contrast - 0.72) + 0.55 * Math.exp(-s.r / 0.22)));
     const sizeStep = Math.min(4, Math.floor(d * 5));
     const key = `${sizeStep}|${ink}`;
     let b = buckets.get(key);
@@ -137,9 +146,9 @@ function draw() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const b of buckets.values()) {
-    ctx.font = `600 ${(base * (0.76 + 0.12 * b.sizeStep)).toFixed(1)}px ui-monospace, "SF Mono", Consolas, monospace`;
+    ctx.font = `600 ${(base * (0.72 + 0.14 * b.sizeStep)).toFixed(1)}px ui-monospace, "SF Mono", Consolas, monospace`;
     ctx.fillStyle = b.ink;
-    ctx.globalAlpha = 0.68 + 0.08 * b.sizeStep;
+    ctx.globalAlpha = 0.42 + 0.145 * b.sizeStep;
     const it = b.items;
     for (let k = 0; k < it.length; k += 2) ctx.fillText(it[k + 1], it[k].px, it[k].py);
   }
@@ -250,8 +259,13 @@ if (frameTimes) {
   window.starCount = () => stars.length;
   window.equilibriumMeasurement = () => {
     const radii = stars.map(star => Math.hypot(star.x, star.y)).sort((a, b) => a - b);
-    return { steps, time: steps * STEP, r90: radii[Math.ceil(.9 * radii.length) - 1],
-      r95: radii[Math.ceil(.95 * radii.length) - 1], radii };
+    return {
+      steps,
+      time: steps * STEP,
+      r90: radii[Math.ceil(0.9 * radii.length) - 1],
+      r95: radii[Math.ceil(0.95 * radii.length) - 1],
+      radii,
+    };
   };
   window.simulationState = () => ({ gravity: system.gravity, count: stars.length, firstStar: [stars[0].x, stars[0].y] });
 }
