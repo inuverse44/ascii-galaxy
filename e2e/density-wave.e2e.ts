@@ -296,3 +296,28 @@ test("playback remains accessible and shows the paused state with settings close
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.getByRole("button", { name: "Paused by reduced-motion preference" })).toBeDisabled();
 });
+
+test("the measured spiral replay starts still and compares the same time in both runs", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(landing + "validation/index.html");
+  await page.getByRole("link", { name: /Watch the measured two-arm pattern grow/ }).click();
+  const playback = page.getByRole("button", { name: "Play" });
+  await expect(playback).toBeEnabled();
+  const slider = page.getByRole("slider", { name: "Simulation time" });
+  await expect(slider).toHaveValue("0");
+  const canvas = page.getByRole("img", { name: /Two-arm density contrast/ });
+  const picture = () => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
+  const initial = await picture();
+  await slider.press("End");
+  const time = await slider.inputValue();
+  const evolved = await picture();
+  expect(evolved).not.toBe(initial);
+  await page.getByRole("combobox", { name: "Run" }).selectOption("frozen");
+  await expect(slider).toHaveValue(time);
+  expect(await picture()).not.toBe(evolved);
+  await playback.click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(playback).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

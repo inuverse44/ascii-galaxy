@@ -10,18 +10,19 @@
 </head>
 <body>
 <main>
-<a href="../">Validation</a>
+<a href="../index.html">Validation</a>
 <h1>Two-arm growth benchmark</h1>
 <p>Measured two-arm density contrast in a seeded stellar-disc calculation. This replays offline simulation snapshots, not moving stars or a live browser simulation.</p>
 <canvas width="320" height="320" role="img" aria-label="Two-arm density contrast; orange is overdense and blue is underdense"></canvas>
 <p id="status" role="status">Loading snapshots…</p>
 <fieldset disabled>
 <legend>Playback</legend>
-<div class="controls"><button type="button">Play</button><label>Run <select><option value="active">Responsive stellar disc</option><option value="frozen">Frozen axisymmetric control</option></select></label></div>
+<div class="controls"><button type="button">Play</button><label>Run <select><option value="active">Live two-arm gravity</option><option value="frozen">Fixed field (live gravity off)</option></select></label></div>
 <label for="time">Simulation time</label> <output for="time">0</output>
 <input id="time" type="range" min="0" value="0" step="1">
 </fieldset>
-<p>Orange and blue show positive and negative contrast with the same fixed scale in both runs (±16%). The blank centre and margin are outside the measured radial range. Because this shows only the measured two-arm Fourier component, other features are not visible.</p>
+<p>Orange and blue show positive and negative contrast with the same fixed scale in both runs. Colors saturate beyond ±16% contrast. The blank centre and margin are outside the measured radial range. Because this shows only the measured two-arm Fourier component, other features are not visible.</p>
+<p>The live run develops a winding two-arm pattern while the matched fixed-field run remains faint. Later frames are exploratory; nonlinear evolution and arm lifetime are not validated.</p>
 <p>The disc started with a narrow deficit in angular momentum and a tiny azimuthal perturbation; no spiral shape was prescribed. Both runs share the same fixed axisymmetric field, which includes an effective halo contribution, not a separately modelled dark-matter population. Only the responsive run includes the disc's live two-arm gravity. <a href="https://arxiv.org/abs/2209.14256">Sellwood &amp; Carlberg (2022)</a>.</p>
 </main>
 <script type="module" src="replay.js"></script>

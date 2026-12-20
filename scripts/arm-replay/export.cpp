@@ -182,24 +182,7 @@ void report(const vector<Star>& p,double t) {
     cout << "," << lround(real(a)*100000) << "," << lround(imag(a)*100000);
   }
   cout << "]\n";
-  return;
-  double totalE=0,totalL=0,maxR=0; size_t outside=0;
-  size_t ring[7]={};
-  Z phases[7]={};
-  for(const auto& s:p){
-    double r2=s.x*s.x+s.y*s.y,r=sqrt(r2);
-    maxR=max(maxR,r);outside+=r>=24;
-    Z a=Z{s.x*s.x-s.y*s.y,2*s.x*s.y}/r2;
-    bar+=a;
-    spiral+=a*polar(1.0,4*log(r));
-    int bin=int(floor((r-2)/1.0));
-    if(bin>=0&&bin<7){phases[bin]+=a;ring[bin]++;}
-    totalE+=log(r)+.5*(s.u*s.u+s.v*s.v);
-    totalL+=s.x*s.v-s.y*s.u;
-  }
-  double N=p.size();cout<<t<<','<<abs(spiral)/N<<','<<arg(spiral)<<','<<abs(bar)/N<<','<<totalE/N<<','<<totalL/N<<','<<maxR<<','<<outside;
-  for(int i=0;i<7;i++)cout<<','<<(ring[i] ? abs(phases[i])/ring[i] : 0)<<','<<arg(phases[i])/2;
-  cout<<'\n';
+
 }
 int main(int argc,char** argv){
   if(argc != 8)throw invalid_argument("usage: solver N dt end grid seed active|frozen groove|smooth");
