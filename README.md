@@ -1,8 +1,8 @@
 # ascii-galaxy
 
-A calm screen: an ASCII spiral galaxy turning slowly on white paper, with chill music composed on the fly.
+[ASCII Galaxy](https://inuverse44.github.io/ascii-galaxy/) is a silent, self-gravitating ASCII stellar disk in a modeled dark matter halo. The halo's projected density can be shown as a pale blue mist. The [two-arm benchmark](https://inuverse44.github.io/ascii-galaxy/validation/replay/) is a separate replay from a seeded offline simulation.
 
-See it at https://inuverse44.github.io/ascii-galaxy/. The published site is the silent self-gravitating ASCII disk (`prototypes/density-wave/`). The older grid version remains available for local development with `npm run dev` (press ♪ to enable its audio).
+The published app lives in [`prototypes/density-wave/`](prototypes/density-wave/). The original white-background grid remains available in the local dev app (`npm run dev`); its audio is opt-in.
 
 - Requirements: [docs/00-requirements.md](docs/00-requirements.md)
 - Overview design (The Method): [docs/01-overview.md](docs/01-overview.md)
