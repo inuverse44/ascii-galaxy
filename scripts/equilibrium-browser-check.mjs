@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { chromium } from "playwright-core";
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync } from "node:fs";
 const site = process.env.PAGES_DIR ?? "pages";

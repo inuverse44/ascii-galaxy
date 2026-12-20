@@ -3,7 +3,7 @@
 // Builds the app, serves dist/ with Vite's preview server, and captures 1440 × 900 and 390 × 844.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "@playwright/test";
+import { chromium } from "playwright-core";
 import { build, preview } from "vite";
 import { seedFromQuery } from "../src/seed.ts";
 
