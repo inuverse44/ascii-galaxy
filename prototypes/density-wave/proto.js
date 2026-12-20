@@ -33,6 +33,7 @@ const canvas = document.getElementById("sky");
 const ctx = canvas.getContext("2d", { alpha: false });
 let W = 0, H = 0, dpr = 1, scale = 0, cx = 0, cy = 0;
 let field;
+let fixedContours;
 let fieldFresh = true;
 let system = initialize(options);
 let stars = system.stars;
@@ -91,11 +92,45 @@ function drawField() {
   ctx.fill();
 }
 
+function fixedContourRadii() {
+  const inner = 0.22, outer = 1.48;
+  const minimum = equilibrium.background(inner)[0];
+  const maximum = equilibrium.background(outer)[0];
+  return Array.from({ length: 6 }, (_, i) => {
+    const level = minimum + (maximum - minimum) * i / 5;
+    let low = inner, high = outer;
+    for (let j = 0; j < 24; j++) {
+      const middle = (low + high) / 2;
+      if (equilibrium.background(middle)[0] < level) low = middle;
+      else high = middle;
+    }
+    return (low + high) / 2;
+  });
+}
+
+function drawFixedField() {
+  if (!fixedField.checked || system.gravity === 0 || !(scale > 0)) return;
+  fixedContours ??= fixedContourRadii();
+  ctx.save();
+  ctx.strokeStyle = starsInk[2];
+  ctx.globalAlpha = 0.37;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (const radius of fixedContours) {
+    const rx = radius * scale;
+    ctx.moveTo(cx + rx, cy);
+    ctx.ellipse(cx, cy, rx, rx * TILT, 0, 0, TAU);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = backdrop;
   ctx.fillRect(0, 0, W, H);
   drawField();
+  drawFixedField();
   const base = Math.max(10, Math.min(17, W / 88));
   const buckets = new Map();
   for (let i = 0; i < stars.length; i++) {
@@ -128,6 +163,7 @@ const controls = document.getElementById("settings");
 const toggle = document.getElementById("settings-toggle");
 const gravity = document.getElementById("gravity");
 const gravityValue = document.getElementById("gravity-value");
+const fixedField = document.getElementById("fixed-field");
 const count = document.getElementById("count");
 const countValue = document.getElementById("count-value");
 const pause = document.getElementById("pause");
@@ -155,6 +191,8 @@ gravity.addEventListener("input", () => {
   setGravity(system, gravity.valueAsNumber);
   schedule();
 });
+
+fixedField.addEventListener("change", schedule);
 
 count.min = String(MIN_COUNT);
 count.max = String(MAX_COUNT);

@@ -47,6 +47,8 @@
   output { color: var(--accent); font: 600 .85rem ui-monospace, monospace; }
   input[type="range"] { display: block; box-sizing: border-box; width: 100%; height: 1.75rem; margin: .25rem 0 0; accent-color: var(--star-cool); }
   aside p { color: var(--muted); margin: .15rem 0 1rem; font-size: .8rem; }
+  .display-option { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; width: fit-content; font-size: .9rem; font-weight: 650; cursor: pointer; }
+  .display-option input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--star-warm); }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
   .actions button { padding: .45rem .65rem; border-radius: .65rem; border: 1px solid var(--line); background: #22242d; font-size: .86rem; font-weight: 650; }
   .actions button:hover:not(:disabled) { background: #2e343e; }
@@ -83,6 +85,11 @@
   <div class="field-head"><label for="count">ASCII star count</label><output id="count-value" for="count"></output></div>
   <input id="count" type="range" min="32" max="768" step="1" aria-describedby="count-help">
   <p id="count-help">Changing the count restarts the disk with the same total mass.</p>
+  <label class="display-option">
+    <input id="fixed-field" type="checkbox" autocomplete="off" aria-describedby="fixed-field-help">
+    Show fixed gravity field
+  </label>
+  <p id="fixed-field-help">Shows contours of the model’s fixed potential, not dark matter particles. Hidden at zero gravity.</p>
   <div class="actions">
     <button id="pause" type="button">Pause</button>
     <button id="reset" type="button">Reset disk</button>
