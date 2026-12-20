@@ -1,7 +1,13 @@
-import { TAU, STEP, MIN_COUNT, MAX_COUNT, advance, createDisk, readOptions, setGravity } from "./model.js";
+import { TAU, STEP, MIN_COUNT, MAX_COUNT, advance, createSystem, readOptions, setGravity } from "./model.js";
 import { createFieldGrid, stepFieldGrid } from "./field-grid.js";
 
-const options = readOptions(new URLSearchParams(location.search));
+import { buildEquilibrium, PLAYBACK_RATE } from "./equilibrium.js";
+
+const params = new URLSearchParams(location.search);
+const options = readOptions(params);
+const equilibrium = buildEquilibrium();
+const initialize = settings => createSystem(equilibrium.particles(settings), settings.gravity, undefined, equilibrium);
+let steps = 0;
 const TILT = 0.55;
 const GLYPHS = ".:+*oxOX#@%=&";
 const styles = getComputedStyle(document.documentElement);
@@ -28,7 +34,7 @@ const ctx = canvas.getContext("2d", { alpha: false });
 let W = 0, H = 0, dpr = 1, scale = 0, cx = 0, cy = 0;
 let field;
 let fieldFresh = true;
-let system = createDisk(options);
+let system = initialize(options);
 let stars = system.stars;
 let identities = appearance(stars.length, options.seed);
 
@@ -158,12 +164,13 @@ count.addEventListener("input", () => {
   countValue.value = count.value;
 });
 function resetDisk() {
-  system = createDisk({ ...options, count: count.valueAsNumber, gravity: gravity.valueAsNumber });
+  system = initialize({ ...options, count: count.valueAsNumber, gravity: gravity.valueAsNumber });
   stars = system.stars;
   identities = appearance(stars.length, options.seed);
   fieldFresh = true;
   previous = undefined;
   accumulator = 0;
+  steps = 0;
   schedule();
 }
 count.addEventListener("change", () => {
@@ -187,6 +194,11 @@ const frameTimes = options.measure ? [] : undefined;
 if (frameTimes) {
   window.frameTimes = frameTimes;
   window.starCount = () => stars.length;
+  window.equilibriumMeasurement = () => {
+    const radii = stars.map(star => Math.hypot(star.x, star.y)).sort((a, b) => a - b);
+    return { steps, time: steps * STEP, r90: radii[Math.ceil(.9 * radii.length) - 1],
+      r95: radii[Math.ceil(.95 * radii.length) - 1], radii };
+  };
   window.simulationState = () => ({ gravity: system.gravity, count: stars.length, firstStar: [stars[0].x, stars[0].y] });
 }
 
@@ -199,11 +211,12 @@ function frame(now) {
   pending = undefined;
   const animate = !paused && !reducedMotion.matches;
   const elapsed = animate && previous !== undefined ? Math.min(0.05, (now - previous) / 1000) : 0;
-  accumulator += elapsed * 0.35;
+  accumulator += elapsed * PLAYBACK_RATE;
   previous = animate ? now : undefined;
   const before = frameTimes ? performance.now() : 0;
   while (animate && accumulator >= STEP) {
     advance(system);
+    steps++;
     accumulator -= STEP;
   }
   updateDensity();
