@@ -26,7 +26,7 @@ try {
     await page.screenshot({path:`${output}/initial-${viewport.width}.png`});
     const result=await page.evaluate(async()=>{
       const measure=window.equilibriumMeasurement;
-      const pause=document.querySelector("#pause");
+      const pause=document.querySelector("#playback-toggle");
       const start=performance.now();
       const initial=measure();
       const samples=[];
@@ -37,7 +37,7 @@ try {
       record();pause.click();
       const timer=setInterval(record,250);
       while(performance.now()-start<61000 || measure().steps<5040){
-        if(performance.now()-start>67000)throw Error("simulation clock lagged");
+        if(performance.now()-start>67000)throw Error("simulation clock lagged at " + JSON.stringify(samples.at(-1)));
         await new Promise(r=>setTimeout(r,100));
       }
       clearInterval(timer);record();pause.click();
