@@ -12,6 +12,7 @@
   h1, h2 { line-height: 1.2; text-wrap: balance; }
   h1 { font-size: clamp(2rem, 6vw, 3rem); margin-block: 1.15rem .7rem; }
   h2 { font-size: 1.35rem; margin-top: 2rem; }
+  math[display="block"] { margin-block: .8rem; }
   .note { border-inline-start: .23rem solid #52606d; background: #f3f5f7; padding: .75rem 1rem; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   caption { text-align: left; margin-bottom: .4rem; }
@@ -32,6 +33,65 @@
   <p>The browser uses a separate equilibrium disk model. Its smooth 2D position and velocity distribution is stationary in the target potential. The finite-particle run keeps actual pairwise self-gravity at 25% of its original weight and uses a fixed axisymmetric residual to match that smooth target. This is a controlled test model, not a realistic halo or a validation of spiral arms.</p>
   <p>At the standard setting of 480 stars, three seeds reached simulation time 21, equivalent to 60 seconds at the app’s playback rate. At samples spaced by 0.25 simulation units, the radius enclosing 90% of the mass stayed within 12.8% of its initial value. At most 4.2% of particles were beyond 1.5 times the initial 90% radius. A 128-star run did not meet the same limits. Two Chromium sessions at 1,440 px and 390 px also ran for 61 real seconds at the intended playback rate under the standard settings.</p>
 
+  <h2>Equations of motion</h2>
+  <p>Each point is a particle of mass <i>m</i><sub>i</sub> = 1/<i>N</i> in a plane, and <i>R</i> = ‖<b>x</b>‖ is its distance from the center. These equations use dimensionless simulation units. The gravity slider <i>G</i> multiplies both force terms. The live weight is <i>λ</i> = 0.25, and the Plummer softening length is <i>ε</i> = 0.045.</p>
+  <math display="block" aria-label="Position derivative equals velocity.">
+    <mrow>
+      <mover accent="true"><msub><mi mathvariant="bold">x</mi><mi>i</mi></msub><mo>˙</mo></mover><mo>=</mo><msub><mi mathvariant="bold">v</mi><mi>i</mi></msub>
+    </mrow>
+  </math>
+  <math display="block" aria-label="Velocity derivative equals G times lambda times pair acceleration minus the fixed-potential gradient evaluated at the particle position.">
+    <mrow>
+      <mover accent="true"><msub><mi mathvariant="bold">v</mi><mi>i</mi></msub><mo>˙</mo></mover><mo>=</mo><mi>G</mi><mo>[</mo><mi>λ</mi>
+      <msubsup><mi mathvariant="bold">a</mi><mi>i</mi><mtext>pair</mtext></msubsup><mo>−</mo><mo>∇</mo><msub><mi>Φ</mi><mtext>fixed</mtext></msub><mo>(</mo><msub><mi mathvariant="bold">x</mi><mi>i</mi></msub><mo>)</mo><mo>]</mo>
+    </mrow>
+  </math>
+  <math display="block" aria-label="Softened pair acceleration: sum over the other stars, with denominator separation squared plus epsilon squared, raised to three halves.">
+    <mrow>
+      <msubsup><mi mathvariant="bold">a</mi><mi>i</mi><mtext>pair</mtext></msubsup><mo>=</mo>
+      <munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder>
+      <msub><mi>m</mi><mi>j</mi></msub>
+      <mfrac>
+        <mrow><msub><mi mathvariant="bold">x</mi><mi>j</mi></msub><mo>−</mo><msub><mi mathvariant="bold">x</mi><mi>i</mi></msub></mrow>
+        <msup>
+          <mrow><mo>(</mo><msup><mrow><mo>‖</mo><msub><mi mathvariant="bold">x</mi><mi>j</mi></msub><mo>−</mo><msub><mi mathvariant="bold">x</mi><mi>i</mi></msub><mo>‖</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mi>ε</mi><mn>2</mn></msup><mo>)</mo></mrow>
+          <mrow><mn>3</mn><mo>/</mo><mn>2</mn></mrow>
+        </msup>
+      </mfrac>
+    </mrow>
+  </math>
+  <p>The fixed potential subtracts the continuum contribution of the live disk. Here <i>Φ</i><sub>smooth</sub> is the softened potential of the smooth initial surface density, evaluated at unit mass and unit gravity. The fixed term does not evolve with the particles.</p>
+  <math display="block" aria-label="Fixed potential equals target potential minus lambda times the smooth disk potential.">
+    <mrow><msub><mi>Φ</mi><mtext>fixed</mtext></msub><mo>=</mo><msub><mi>Φ</mi><mtext>target</mtext></msub><mo>−</mo><mi>λ</mi><msub><mi>Φ</mi><mtext>smooth</mtext></msub></mrow>
+  </math>
+  <math display="block" aria-label="Target potential equals negative one divided by the square root of R squared plus 0.60 squared.">
+    <mrow><msub><mi>Φ</mi><mtext>target</mtext></msub><mo>(</mo><mi>R</mi><mo>)</mo><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><msqrt><msup><mi>R</mi><mn>2</mn></msup><mo>+</mo><msup><mn>0.60</mn><mn>2</mn></msup></msqrt></mfrac></mrow>
+  </math>
+
+  <h2>The initial disk</h2>
+  <p>At unit gravity, the smooth initial distribution depends on the specific energy <i>E</i> and the signed specific angular momentum <i>L</i><sub>z</sub>. It is proportional to <i>E</i><sub>cut</sub> − <i>E</i> on the prograde, bound part of the domain shown below, and zero elsewhere.</p>
+  <math display="block" aria-label="Specific energy equals half the squared speed plus the target potential at R.">
+    <mrow><mi>E</mi><mo>=</mo><mfrac><msup><mrow><mo>‖</mo><mi mathvariant="bold">v</mi><mo>‖</mo></mrow><mn>2</mn></msup><mn>2</mn></mfrac><mo>+</mo><msub><mi>Φ</mi><mtext>target</mtext></msub><mo>(</mo><mi>R</mi><mo>)</mo></mrow>
+  </math>
+  <math display="block" aria-label="The distribution is proportional to the energy deficit when E is less than the cutoff and angular momentum is positive.">
+    <mrow><mi>f</mi><mo>(</mo><mi>E</mi><mo>,</mo><msub><mi>L</mi><mi>z</mi></msub><mo>)</mo><mo>∝</mo><msub><mi>E</mi><mtext>cut</mtext></msub><mo>−</mo><mi>E</mi></mrow>
+  </math>
+  <math display="block" aria-label="E is less than the energy cutoff, which equals the target potential at 1.80, and the angular momentum is positive.">
+    <mrow><mi>E</mi><mo>&lt;</mo><msub><mi>E</mi><mtext>cut</mtext></msub><mo>=</mo><msub><mi>Φ</mi><mtext>target</mtext></msub><mo>(</mo><mn>1.80</mn><mo>)</mo><mo>,</mo><mspace width=".6em"></mspace><msub><mi>L</mi><mi>z</mi></msub><mo>&gt;</mo><mn>0</mn></mrow>
+  </math>
+  <p>Energy and angular momentum are conserved in the smooth target, so this distribution is stationary there. A finite sample still fluctuates under its own gravity.</p>
+
+  <h2>The pass criteria</h2>
+  <p>With a step of 1/240 and playback at 0.35 simulation units per second, one minute corresponds to 21 simulation units or 5,040 steps at the intended rate. The browser tests also measure elapsed wall-clock time and the actual number of steps.</p>
+  <p>At each recorded time, <i>R</i><sub>p</sub>(<i>t</i>) is the smallest radius enclosing a fraction <i>p</i> of the mass. The 90% radius may shrink or grow by up to 15%; the 95% radius may grow by up to 25%.</p>
+  <math display="block" aria-label="The absolute fractional change of the 90 percent radius is at most 15 percent.">
+    <mrow><mo>|</mo><mfrac><mrow><msub><mi>R</mi><mn>0.90</mn></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><msub><mi>R</mi><mn>0.90</mn></msub><mo>(</mo><mn>0</mn><mo>)</mo></mrow></mfrac><mo>−</mo><mn>1</mn><mo>|</mo><mo>≤</mo><mn>0.15</mn></mrow>
+  </math>
+  <math display="block" aria-label="The 95 percent radius divided by its initial value is at most 1.25.">
+    <mrow><mfrac><mrow><msub><mi>R</mi><mn>0.95</mn></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><msub><mi>R</mi><mn>0.95</mn></msub><mo>(</mo><mn>0</mn><mo>)</mo></mrow></mfrac><mo>≤</mo><mn>1.25</mn></mrow>
+  </math>
+  <p>No more than 5% of the particles may lie beyond 1.5 times the initial 90% radius. All three standard runs used 480 particles at <i>G</i> = 1. These criteria measure whether the disk survives, not whether a spiral arm persists.</p>
+
   <h2>How the arms grew</h2>
   <p>The benchmark uses a thin, tapered half-mass Mestel disk with a fixed total axisymmetric field, a nominal untapered Toomre <i>Q</i> of 1.5, and an orbit-stratified quiet start. A narrow deficit in the initial angular momentum distribution seeds the instability. The solver computes the disk’s two-fold (<i>m</i> = 2) self-gravity on a softened radial mesh. It does not prescribe spiral-shaped orbits.</p>
   <p>In the matched control, the same stars start in the same positions and velocities and feel the same axisymmetric field, but the two-fold self-gravity is switched off. A separate run keeps the live force but removes the initial deficit.</p>
@@ -48,6 +108,13 @@
     </tbody>
   </table>
   <p>The ranges cover four live runs and three fitting windows per run. The runs vary the initial sampling, particle count, or time step. We measured the growth from the slope of the log amplitude and the pattern speed from the rotation of the phase of the two-armed Fourier component.</p>
+  <p>If <i>A</i><sub>2</sub> is the complex two-fold amplitude, we fit the slopes on the linear growth interval. The azimuth of a two-fold pattern is half the unwrapped phase of <i>A</i><sub>2</sub>, up to the choice of Fourier sign.</p>
+  <math display="block" aria-label="Growth rate is the time derivative of the natural logarithm of the magnitude of A two.">
+    <mrow><mi>γ</mi><mo>=</mo><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mi>ln</mi><mo>|</mo><msub><mi>A</mi><mn>2</mn></msub><mo>|</mo></mrow>
+  </math>
+  <math display="block" aria-label="The magnitude of the pattern speed is half the magnitude of the rate of change of the unwrapped phase of A two.">
+    <mrow><mo>|</mo><msub><mi>Ω</mi><mi>p</mi></msub><mo>|</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>|</mo><mfrac><mi>d</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mi>arg</mi><msub><mi>A</mi><mn>2</mn></msub><mo>|</mo></mrow>
+  </math>
   <figure>
     <img src="./linear-mode.png" width="1406" height="1482" alt="Two plots from the offline benchmark. The live disk with an angular momentum deficit has a much larger two-arm amplitude than the frozen control. Across the disk, the phase shifts with radius, indicating a winding pattern.">
     <figcaption>At model time 93.6, the trailing two-arm amplitude reached 0.01921 in the live disk with the deficit, 0.002303 in the smooth live disk, and 0.00001319 in the matched frozen control. The radial phase of the live pattern winds with a pitch angle of about 23°.</figcaption>
