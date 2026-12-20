@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-arm growth benchmark</title>
+<style>
+*{box-sizing:border-box}body{font:1rem/1.55 system-ui,sans-serif;color:#e7eaf2;background:#11151d;margin:0;padding:clamp(1rem,4vw,2rem)}main{max-width:48rem;margin:auto}canvas{display:block;width:min(100%,27rem);margin:auto;aspect-ratio:1}input[type=range]{width:100%;accent-color:#f4b780}button,select{font:inherit;color:inherit;background:#252d3b;border:1px solid #8794a9;border-radius:.35rem;padding:.4rem .6rem}fieldset{border:1px solid #8794a9}a{color:#ffc391}.controls{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}output{font-variant-numeric:tabular-nums}p{max-width:66ch}
+</style>
+</head>
+<body>
+<main>
+<a href="../">Validation</a>
+<h1>Two-arm growth benchmark</h1>
+<p>Measured two-arm density contrast in a seeded stellar-disc calculation. This replays offline simulation snapshots, not moving stars or a live browser simulation.</p>
+<canvas width="320" height="320" role="img" aria-label="Two-arm density contrast; orange is overdense and blue is underdense"></canvas>
+<p id="status" role="status">Loading snapshots…</p>
+<fieldset disabled>
+<legend>Playback</legend>
+<div class="controls"><button type="button">Play</button><label>Run <select><option value="active">Responsive stellar disc</option><option value="frozen">Frozen axisymmetric control</option></select></label></div>
+<label for="time">Simulation time</label> <output for="time">0</output>
+<input id="time" type="range" min="0" value="0" step="1">
+</fieldset>
+<p>Orange and blue show positive and negative contrast with the same fixed scale in both runs (±16%). The blank centre and margin are outside the measured radial range. Because this shows only the measured two-arm Fourier component, other features are not visible.</p>
+<p>The disc started with a narrow deficit in angular momentum and a tiny azimuthal perturbation; no spiral shape was prescribed. Both runs share the same fixed axisymmetric field, which includes an effective halo contribution, not a separately modelled dark-matter population. Only the responsive run includes the disc's live two-arm gravity. <a href="https://arxiv.org/abs/2209.14256">Sellwood &amp; Carlberg (2022)</a>.</p>
+</main>
+<script type="module" src="replay.js"></script>
+</body>
+</html>
