@@ -4,7 +4,7 @@ Serve the published landing locally with `npx vite prototypes/density-wave --hos
 
 Each ASCII character represents one equal-mass particle in a plane. Pair interactions use Plummer softening of 0.045 in dimensionless disk units. A fixed axisymmetric contribution helps maintain the equilibrium disk; there is no imposed spiral or gas dynamics. The fixed-step kick–drift–kick integrator uses a step of 1/240. Rendering reads the particle positions without moving them.
 
-Open **Simulation settings** to change gravity live or reset with a different ASCII count (32–768). The disk always has total mass 1. Changing gravity changes the Hamiltonian, so energy conservation checks apply to runs with fixed gravity, not while adjusting the slider. **Reset disk** starts over with the same seed and controls. **Pause** stops integration; reduced-motion mode shows a static disk.
+Open **Simulation settings** to change gravity live or reset with a different ASCII count (32–768). The disk always has total mass 1. Changing gravity changes the Hamiltonian, so energy conservation checks apply to runs with fixed gravity, not while adjusting the slider. **Reset disk** starts over with the same seed and controls. **Pause** stops integration; reduced-motion mode shows a static disk. **Show fixed gravity field** draws contours of the fixed background potential without changing the dynamics. This overlay is off by default and is not a map of dark matter particles.
 
 Query parameters: `n` (count), `gravity`, `seed`, `still`, `measure` (bounded frame timings). With the local server running, `node prototypes/density-wave/proto-measure.mjs` measures the visual entry point.
 
