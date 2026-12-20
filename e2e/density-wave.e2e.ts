@@ -177,20 +177,20 @@ test("the dot grid moves with the simulated disk and is static when paused or re
   expect(reduced[1]).toEqual([]);
 });
 
-test("the fixed gravity field contours are optional and do not change the paused simulation", async ({ page }) => {
+test("the dark matter mist is optional and does not change the paused simulation", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(landing + "?still&measure");
   const canvas = page.getByRole("img", { name: /Self-gravitating disk/ });
   await page.getByRole("button", { name: "Simulation settings" }).press("Enter");
-  const field = page.getByRole("checkbox", { name: "Show fixed gravity field" });
+  const field = page.getByRole("checkbox", { name: "Show dark matter halo" });
   const picture = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
   const state = () => page.evaluate(() => ({
     simulation: Reflect.get(window, "simulationState")(),
     measurement: Reflect.get(window, "equilibriumMeasurement")()
   }));
   await expect(field).not.toBeChecked();
-  await expect(page.getByText(/not dark matter particles/)).toBeVisible();
+  await expect(page.getByText(/changes visibility, not gravity/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => Reflect.get(window, "frameTimes").length)).toBeGreaterThan(0);
   const original = await picture();
   const paused = await state();

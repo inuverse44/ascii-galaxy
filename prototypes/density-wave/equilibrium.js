@@ -16,7 +16,7 @@ function energyWidth(r) {
   return Math.max(0, cutoff - target(r)[0]);
 }
 
-function generator(seed) {
+export function generator(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) >>> 0;
     let t = seed;
@@ -44,6 +44,28 @@ export function buildEquilibrium({ radialNodes = 192, angleNodes = 128, gridStep
     }
     return step * (lo + (target - cdf[lo]) / (cdf[hi] - cdf[lo]));
   }
+  const smoothDisk = buildSmoothDisk(inv, { radialNodes, angleNodes, gridStep });
+  function background(r) {
+    const [phi, a] = target(r);
+    const [selfPhi, selfA] = smoothDisk(r);
+    return [phi - liveFraction * selfPhi, a - liveFraction * selfA];
+  }
+
+  function particles({ count, seed, gravity = 1 }) {
+    const rand = generator(seed);
+    return Array.from({ length: count }, (_, i) => {
+      const r = inv((i + rand()) / count), phi = rand() * TAU;
+      const x = Math.cos(phi), y = Math.sin(phi);
+      const speed = Math.sqrt(2 * (gravity || 1) * energyWidth(r) * (1 - rand() ** (1 / (POWER + 1))));
+      const theta = Math.PI * rand();
+      const vr = speed * Math.cos(theta), vt = speed * Math.sin(theta);
+      return { x: r*x, y: r*y, vx: vr*x-vt*y, vy: vr*y+vt*x, mass: 1/count, glint: null };
+    });
+  }
+  return { background, particles, liveFraction, target, smoothDisk, inv };
+}
+
+export function buildSmoothDisk(inv, { radialNodes = 192, angleNodes = 128, gridStep = .004 } = {}) {
   const rings = Array.from({ length: radialNodes }, (_, i) => inv((i + .5) / radialNodes));
   const cos = Array.from({ length: angleNodes }, (_, j) => Math.cos(TAU * j / angleNodes));
   const eps2 = SOFTENING ** 2;
@@ -75,22 +97,5 @@ export function buildEquilibrium({ radialNodes = 192, angleNodes = 128, gridStep
       -((6*f2-6*f)*(p-q)+(3*f2-4*f+1)*m+(3*f2-2*f)*n)/gridStep
     ];
   }
-  function background(r) {
-    const [phi, a] = target(r);
-    const [selfPhi, selfA] = smoothDisk(r);
-    return [phi - liveFraction * selfPhi, a - liveFraction * selfA];
-  }
-
-  function particles({ count, seed, gravity = 1 }) {
-    const rand = generator(seed);
-    return Array.from({ length: count }, (_, i) => {
-      const r = inv((i + rand()) / count), phi = rand() * TAU;
-      const x = Math.cos(phi), y = Math.sin(phi);
-      const speed = Math.sqrt(2 * (gravity || 1) * energyWidth(r) * (1 - rand() ** (1 / (POWER + 1))));
-      const theta = Math.PI * rand();
-      const vr = speed * Math.cos(theta), vt = speed * Math.sin(theta);
-      return { x: r*x, y: r*y, vx: vr*x-vt*y, vy: vr*y+vt*x, mass: 1/count, glint: null };
-    });
-  }
-  return { background, particles, liveFraction, target, smoothDisk, inv };
+  return smoothDisk;
 }
