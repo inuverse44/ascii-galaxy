@@ -208,3 +208,44 @@ test("the fixed gravity field contours are optional and do not change the paused
   await expect.poll(async () => (await state()).simulation.gravity).toBe(0);
   await expect.poll(picture).toBe(original);
 });
+
+for (const { name, viewport, hasTouch } of [
+  { name: "click", viewport: { width: 1440, height: 900 }, hasTouch: false },
+  { name: "tap", viewport: { width: 320, height: 844 }, hasTouch: true },
+]) {
+  test.describe(`settings dismiss by outside ${name}`, () => {
+    test.use({ viewport, hasTouch });
+    test("the background closes the menu without reaching the canvas", async ({ page }) => {
+      await page.goto(landing + "?measure&still&n=32");
+      const toggle = page.getByRole("button", { name: "Simulation settings" });
+      const panel = page.getByRole("complementary", { name: "Simulation settings" });
+      const background = page.getByRole("img", { name: /Self-gravitating disk/ });
+      await background.evaluate(canvas => {
+        canvas.dataset.pointerDown = "0";
+        canvas.addEventListener("pointerdown", () => { canvas.dataset.pointerDown = "1"; });
+      });
+      const state = () => page.evaluate(() => Reflect.get(window, "simulationState")());
+      const before = await state();
+
+      await toggle.click();
+      await expect(panel).toBeVisible();
+      const gravity = panel.getByRole("slider", { name: "Gravity" });
+      await gravity.focus();
+      await expect(panel).toBeVisible();
+
+      if (hasTouch) await page.touchscreen.tap(6, viewport.height - 10);
+      else await page.mouse.click(viewport.width - 10, viewport.height / 2);
+
+      await expect(panel).toBeHidden();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(toggle).toBeFocused();
+      await expect(background).toHaveAttribute("data-pointer-down", "0");
+      expect(await state()).toEqual(before);
+
+      await toggle.click();
+      await expect(panel).toBeVisible();
+      await toggle.click();
+      await expect(panel).toBeHidden();
+    });
+  });
+}

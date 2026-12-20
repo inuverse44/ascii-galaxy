@@ -160,6 +160,7 @@ function draw() {
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const controls = document.getElementById("settings");
+const settingsBackdrop = document.getElementById("settings-backdrop");
 const toggle = document.getElementById("settings-toggle");
 const gravity = document.getElementById("gravity");
 const gravityValue = document.getElementById("gravity-value");
@@ -174,13 +175,19 @@ let accumulator = 0;
 function showSettings(open) {
   toggle.setAttribute("aria-expanded", String(open));
   controls.hidden = !open;
+  settingsBackdrop.hidden = !open;
+}
+
+function dismissSettings() {
+  showSettings(false);
+  toggle.focus();
 }
 
 toggle.addEventListener("click", () => showSettings(controls.hidden));
+settingsBackdrop.addEventListener("click", dismissSettings);
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !controls.hidden) {
-    showSettings(false);
-    toggle.focus();
+    dismissSettings();
   }
 });
 

@@ -22,6 +22,7 @@
   }
   body { margin: 0; overflow: hidden; }
   canvas { display: block; width: 100vw; height: 100dvh; }
+  #settings-backdrop { position: fixed; inset: 0; }
   .masthead { position: absolute; z-index: 1; inset: 1rem 1rem auto; display: flex; align-items: center; gap: .75rem; pointer-events: none; }
   .brand { margin: 0; font-size: clamp(1.2rem, 3vw, 1.7rem); letter-spacing: -.045em; line-height: 1.1; }
   .eyebrow { color: var(--muted); font-size: .69rem; letter-spacing: .14em; text-transform: uppercase; }
@@ -67,6 +68,7 @@
 </head>
 <body>
 <canvas id="sky" role="img" aria-label="Self-gravitating disk drawn with ASCII characters"></canvas>
+<div id="settings-backdrop" aria-hidden="true" hidden></div>
 <header class="masthead">
   <button id="settings-toggle" type="button" aria-label="Simulation settings" aria-controls="settings" aria-expanded="false">
     <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
