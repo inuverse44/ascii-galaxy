@@ -32,18 +32,19 @@ export function readOptions(params) {
 }
 
 export function updateForces(state) {
-  const { stars, gravity, softening } = state;
+  const { stars, gravity, softening, background, liveFraction } = state;
+  const pairGravity = gravity * liveFraction;
   const eps2 = softening * softening;
   for (const star of stars) star.ax = star.ay = 0;
   if (gravity === 0) return;
-  for (let i = 0; i < stars.length; i++) {
+  if (pairGravity !== 0) for (let i = 0; i < stars.length; i++) {
     const a = stars[i];
     for (let j = i + 1; j < stars.length; j++) {
       const b = stars[j];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const r2 = dx * dx + dy * dy + eps2;
-      const factor = gravity / (r2 * Math.sqrt(r2));
+      const factor = pairGravity / (r2 * Math.sqrt(r2));
       const fx = dx * factor;
       const fy = dy * factor;
       a.ax += b.mass * fx;
@@ -52,10 +53,19 @@ export function updateForces(state) {
       b.ay -= a.mass * fy;
     }
   }
+  if (background) {
+    for (const star of stars) {
+      const r = Math.hypot(star.x, star.y);
+      if (r === 0) continue;
+      const scale = gravity * background(r)[1] / r;
+      star.ax += scale * star.x;
+      star.ay += scale * star.y;
+    }
+  }
 }
 
-export function createSystem(stars, gravity = 1, softening = SOFTENING) {
-  const state = { stars: stars.map(star => ({ ...star })), gravity, softening };
+export function createSystem(stars, gravity = 1, softening = SOFTENING, { background, liveFraction = 1 } = {}) {
+  const state = { stars: stars.map(star => ({ ...star })), gravity, softening, background, liveFraction };
   updateForces(state);
   return state;
 }

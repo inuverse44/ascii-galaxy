@@ -26,7 +26,11 @@
   <nav aria-label="ASCII Galaxy"><a href="../index.html">← Back to the simulation</a></nav>
   <h1>Validation Results</h1>
   <p>In an offline calculation, a two-armed spiral grew under the stellar disk’s own gravity. Its pattern speed and linear growth rate were close to the values in <a href="https://academic.oup.com/mnras/article/517/2/2610/6747152">Sellwood and Carlberg (2022), Table 2</a>.</p>
-  <p class="note"><strong>These results do not validate the animation.</strong> The current browser simulation evolves a different, smaller disk without a fixed halo. It does not run the offline benchmark described below.</p>
+  <p class="note"><strong>These results do not validate the animation.</strong> The browser evolves a different, smaller disk. It does not run the offline spiral benchmark described below.</p>
+
+  <h2>One minute disk stability</h2>
+  <p>The browser uses a separate equilibrium disk model. Its smooth 2D position and velocity distribution is stationary in the target potential. The finite-particle run keeps actual pairwise self-gravity at 25% of its original weight and uses a fixed axisymmetric residual to match that smooth target. This is a controlled test model, not a realistic halo or a validation of spiral arms.</p>
+  <p>At the standard setting of 480 stars, three seeds reached simulation time 21, equivalent to 60 seconds at the app’s playback rate. At samples spaced by 0.25 simulation units, the radius enclosing 90% of the mass stayed within 12.8% of its initial value. At most 4.2% of particles were beyond 1.5 times the initial 90% radius. A 128-star run did not meet the same limits. Two Chromium sessions at 1,440 px and 390 px also ran for 61 real seconds at the intended playback rate under the standard settings.</p>
 
   <h2>How the arms grew</h2>
   <p>The benchmark uses a thin, tapered half-mass Mestel disk with a fixed total axisymmetric field, a nominal untapered Toomre <i>Q</i> of 1.5, and an orbit-stratified quiet start. A narrow deficit in the initial angular momentum distribution seeds the instability. The solver computes the disk’s two-fold (<i>m</i> = 2) self-gravity on a softened radial mesh. It does not prescribe spiral-shaped orbits.</p>
