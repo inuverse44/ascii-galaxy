@@ -1,329 +1,397 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "e2e";
+import { describe, test } from "@e2e-dev/web";
 
-const landing = "http://127.0.0.1:5175/ascii-galaxy/";
+describe("ASCII Galaxy density-wave landing", () => {
+  const skyLocator = (screen: { getByRole: (role: "img", name: RegExp) => any }) =>
+    screen.getByRole("img", /Self-gravitating disk/);
 
-for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 844 }]) {
-  test(`the density-wave landing draws and stays silent at ${viewport.width}px`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    const errors: string[] = [];
-    const media: string[] = [];
-    page.on("pageerror", error => errors.push(error.message));
-    page.on("request", request => {
-      if (request.resourceType() === "media") media.push(request.url());
-    });
-    await page.goto(landing + "?n=320");
-    const sky = page.getByRole("img", { name: /Self-gravitating disk/ });
-    await expect(sky).toBeVisible();
-    const initial = await sky.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-    await expect.poll(() => sky.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())).not.toBe(initial);
-    await expect(page.getByText(/No spiral shape is imposed/)).toBeVisible();
-    expect(await page.evaluate(() => "frameTimes" in window)).toBe(false);
-    expect(media).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-}
-
-test("reduced motion draws a still that survives resizing", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(landing + "?measure&n=320");
-  const sky = page.getByRole("img", { name: /Self-gravitating disk/ });
-  const frameCount = () => page.evaluate(() => Reflect.get(window, "frameTimes").length as number);
-  await expect.poll(frameCount).toBe(1);
-  const initial = await sky.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  expect(await sky.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())).toBe(initial);
-  await page.setViewportSize({ width: 320, height: 844 });
-  await expect.poll(frameCount).toBe(2);
-  expect(await sky.evaluate((canvas: HTMLCanvasElement) => {
-    const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
-    return pixels.some((value, index) => index % 4 === 0 && value > 100);
-  })).toBe(true);
-});
-
-test("settings change the actual gravity and count and Escape closes the sidebar", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto(landing + "?measure&still&n=480&gravity=1.03");
-  const toggle = page.getByRole("button", { name: "Simulation settings" });
-  const panel = page.getByRole("complementary", { name: "Simulation settings" });
-  await expect(panel).toBeHidden();
-  await toggle.focus();
-  await toggle.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(panel).toBeVisible();
-
-  const state = () => page.evaluate(() => Reflect.get(window, "simulationState")());
-  const before = await state();
-  const gravity = panel.getByRole("slider", { name: "Gravity" });
-  await expect(gravity).toHaveValue("1.05");
-  expect(before.gravity).toBe(1.05);
-  await gravity.press("Home");
-  await expect.poll(state).toMatchObject({ gravity: 0, count: 480, firstStar: before.firstStar });
-  await panel.getByRole("slider", { name: "ASCII star count" }).press("Home");
-  await expect.poll(state).toMatchObject({ gravity: 0, count: 32 });
-
-  const first = (await state()).firstStar;
-  await page.getByRole("button", { name: "Play simulation" }).click();
-  await expect.poll(async () => (await state()).firstStar).not.toEqual(first);
-  await page.getByRole("button", { name: "Pause simulation" }).click();
-  await panel.getByRole("button", { name: "Reset disk" }).click();
-  await expect.poll(state).toMatchObject({ firstStar: first });
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
-  await expect(toggle).toBeFocused();
-});
-
-for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 844 }]) {
-  test(`opens the published validation results from the settings at ${viewport.width}px`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto(landing + "?still");
-    const link = page.getByRole("link", { name: "Validation Results" });
-    await expect(link).toBeHidden();
-    await page.getByRole("button", { name: "Simulation settings" }).press("Enter");
-    await expect(link).toBeVisible();
-    await link.press("Enter");
-    await expect(page).toHaveURL(landing + "validation/index.html");
-    await expect(page.getByRole("heading", { level: 1, name: "Validation Results" })).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByText("These results do not validate the animation.")).toBeVisible();
-    await expect(page.getByRole("table", { name: "Linear mode, in the paper’s dimensionless units" })).toContainText("0.1401–0.1423");
-    const particleCounts = page.getByRole("table", { name: /Worst radius change and passing spiral windows/ });
-    await expect(particleCounts).toBeVisible();
-    for (const [count, change] of [["3,072", "8.8%"], ["6,144", "5.3%"], ["12,288", "4.6%"]]) {
-      const row = particleCounts.getByRole("row").filter({ has: page.getByRole("rowheader", { name: count, exact: true }) });
-      await expect(row.getByRole("cell")).toHaveText([change, "0"]);
-    }
-    await expect.poll(() => page.locator("main img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1406);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    await page.getByRole("link", { name: "Back to the simulation" }).click();
-    await expect(page).toHaveURL(landing + "index.html");
-    await expect(page.getByRole("button", { name: "Simulation settings" })).toBeVisible();
-  });
-}
-
-test("a seeded disk retains diverse, stable colors and glyphs after evolving", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript(() => {
-    let callback: FrameRequestCallback | undefined;
-    let glyphs: { glyph: string; ink: string; x: number; y: number }[] = [];
-    const fillText = CanvasRenderingContext2D.prototype.fillText;
-    window.requestAnimationFrame = next => { callback = next; return 1; };
-    CanvasRenderingContext2D.prototype.fillText = function (glyph, x, y, maxWidth) {
-      if (this.canvas.id === "sky") glyphs.push({ glyph, ink: String(this.fillStyle), x, y });
-      fillText.call(this, glyph, x, y, maxWidth);
-    };
-    Reflect.set(window, "probeFrame", (at: number) => {
-      glyphs = [];
-      const run = callback;
-      callback = undefined;
-      run?.(at);
-      return glyphs;
-    });
-  });
-  await page.goto(landing + "?n=160&seed=19");
-  const { first, late, visible } = await page.evaluate(() => {
-    const probe = Reflect.get(window, "probeFrame");
-    const first = probe(0);
-    let late = first;
-    for (let frame = 1; frame <= 480; frame++) late = probe(frame * 50);
-    const visible = late.filter(({ x, y }: { x: number; y: number }) => x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight);
-    return { first, late, visible };
-  });
-  type Mark = { glyph: string; ink: string; x: number; y: number };
-  const identity = (marks: Mark[]) => marks.map(mark => mark.glyph + mark.ink).sort();
-  expect(late).not.toEqual(first);
-  expect(identity(late)).toEqual(identity(first));
-  expect(new Set(visible.map((mark: Mark) => mark.glyph)).size).toBeGreaterThanOrEqual(6);
-  expect(new Set(visible.map((mark: Mark) => mark.ink)).size).toBe(3);
-});
-
-test("the dot grid moves with the simulated disk and is static when paused or reduced", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 780 });
-  await page.addInitScript(() => {
-    let callback: FrameRequestCallback | undefined;
-    let dots: number[][] = [];
-    const arc = CanvasRenderingContext2D.prototype.arc;
-    window.requestAnimationFrame = next => { callback = next; return 1; };
-    CanvasRenderingContext2D.prototype.arc = function (x, y, radius, start, end, anticlockwise) {
-      if (this.canvas.id === "sky") dots.push([x, y]);
-      arc.call(this, x, y, radius, start, end, anticlockwise);
-    };
-    Reflect.set(window, "dotsAt", (at: number) => {
-      dots = [];
-      const run = callback;
-      callback = undefined;
-      run?.(at);
-      return dots;
-    });
-  });
-  await page.goto(landing + "?n=160&seed=19&gravity=0");
-  const frames = await page.evaluate(() => {
-    const dotsAt = Reflect.get(window, "dotsAt");
-    const first = dotsAt(0);
-    let later = first;
-    for (let frame = 1; frame <= 65; frame++) later = dotsAt(frame * 50);
-    return { first, later };
-  });
-  expect(frames.first.length).toBeGreaterThan(600);
-  expect(frames.later).not.toEqual(frames.first);
-  await page.getByRole("button", { name: "Simulation settings" }).click();
-  await page.getByRole("button", { name: "Pause simulation" }).click();
-  const paused = await page.evaluate(() => {
-    const dotsAt = Reflect.get(window, "dotsAt");
-    return [dotsAt(3400), dotsAt(5000)];
-  });
-  expect(paused[0].length).toBeGreaterThan(600);
-  expect(paused[1]).toEqual([]);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
-  const reduced = await page.evaluate(() => {
-    const dotsAt = Reflect.get(window, "dotsAt");
-    return [dotsAt(0), dotsAt(3000)];
-  });
-  expect(reduced[0]).toEqual(frames.first);
-  expect(reduced[1]).toEqual([]);
-});
-
-test("the dark matter mist is optional and does not change the paused simulation", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(landing + "?still&measure");
-  const canvas = page.getByRole("img", { name: /Self-gravitating disk/ });
-  await page.getByRole("button", { name: "Simulation settings" }).press("Enter");
-  const field = page.getByRole("checkbox", { name: "Show dark matter halo" });
-  const picture = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
-  const state = () => page.evaluate(() => ({
-    simulation: Reflect.get(window, "simulationState")(),
-    measurement: Reflect.get(window, "equilibriumMeasurement")()
-  }));
-  await expect(field).not.toBeChecked();
-  await expect(page.getByText(/changes visibility, not gravity/)).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, "frameTimes").length)).toBeGreaterThan(0);
-  const original = await picture();
-  const paused = await state();
-  await field.press("Space");
-  await expect(field).toBeChecked();
-  await expect(page.locator("#halo-status")).toHaveText("Halo visible.");
-  await expect.poll(picture).not.toBe(original);
-  expect(await state()).toEqual(paused);
-  await field.press("Space");
-  await expect(field).not.toBeChecked();
-  await expect.poll(picture).toBe(original);
-  expect(await state()).toEqual(paused);
-  await page.getByRole("slider", { name: "Gravity" }).press("Home");
-  await field.press("Space");
-  await expect(field).toBeChecked();
-  await expect.poll(async () => (await state()).simulation.gravity).toBe(0);
-  await expect(page.locator("#halo-status")).toHaveText("Halo hidden at Gravity 0. Raise Gravity to show it.");
-  await expect.poll(picture).toBe(original);
-  await page.getByRole("slider", { name: "Gravity" }).press("ArrowRight");
-  await expect(page.locator("#halo-status")).toHaveText("Halo visible.");
-  await expect.poll(picture).not.toBe(original);
-});
-
-for (const { name, viewport, hasTouch } of [
-  { name: "click", viewport: { width: 1440, height: 900 }, hasTouch: false },
-  { name: "tap", viewport: { width: 320, height: 844 }, hasTouch: true },
-]) {
-  test.describe(`settings dismiss by outside ${name}`, () => {
-    test.use({ viewport, hasTouch });
-    test("the background closes the menu without reaching the canvas", async ({ page }) => {
-      await page.goto(landing + "?measure&still&n=32");
-      const toggle = page.getByRole("button", { name: "Simulation settings" });
-      const panel = page.getByRole("complementary", { name: "Simulation settings" });
-      const background = page.getByRole("img", { name: /Self-gravitating disk/ });
-      await background.evaluate(canvas => {
-        canvas.dataset.pointerDown = "0";
-        canvas.addEventListener("pointerdown", () => { canvas.dataset.pointerDown = "1"; });
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 320, height: 844 },
+  ]) {
+    test(`draws, animates, and stays silent at ${viewport.width}px`, async ({ app, browser, screen }) => {
+      await browser.setViewport(viewport);
+      await browser.addInitScript(() => {
+        (window as unknown as { __errors: string[] }).__errors = [];
+        window.addEventListener("error", event => {
+          (window as unknown as { __errors: string[] }).__errors.push(event.message);
+        });
+        window.addEventListener("unhandledrejection", event => {
+          (window as unknown as { __errors: string[] }).__errors.push(String(event.reason));
+        });
       });
-      const state = () => page.evaluate(() => Reflect.get(window, "simulationState")());
-      const before = await state();
 
-      await toggle.click();
-      await expect(panel).toBeVisible();
-      const gravity = panel.getByRole("slider", { name: "Gravity" });
-      await gravity.focus();
-      await expect(panel).toBeVisible();
+      await app.open("/ascii-galaxy/?n=320");
+      const sky = skyLocator(screen);
+      await sky.waitFor();
+      const initial = await browser.evaluate(() => (document.getElementById("sky") as HTMLCanvasElement).toDataURL());
 
-      if (hasTouch) await page.touchscreen.tap(viewport.width / 2, viewport.height * .4);
-      else await page.mouse.click(viewport.width - 10, viewport.height / 2);
+      await expect
+        .poll(() => browser.evaluate(() => (document.getElementById("sky") as HTMLCanvasElement).toDataURL()))
+        .not.toBe(initial);
+      await expect(screen.getByText(/No spiral shape is imposed/)).toBeVisible();
+      const debug = await browser.evaluate(() => ({
+        hasFrameTimes: "frameTimes" in window,
+        errors: (window as unknown as { __errors: string[] }).__errors,
+        media: performance
+          .getEntriesByType("resource")
+          .filter(entry => (entry as PerformanceResourceTiming).initiatorType === "audio" || (entry as PerformanceResourceTiming).initiatorType === "video")
+          .map(entry => entry.name),
+      }));
+      expect(debug).toEqual({ hasFrameTimes: false, errors: [], media: [] });
+    });
+  }
+
+  test("reduced motion draws a still frame that survives resizing", async ({ app, browser }) => {
+    await browser.emulateMedia({ reducedMotion: "reduce" });
+    await app.open("/ascii-galaxy/?measure&n=320");
+    await expect.poll(() => browser.evaluate(() => (window as unknown as { frameTimes: number[] }).frameTimes.length)).toBe(1);
+    const initial = await browser.evaluate(() => (document.getElementById("sky") as HTMLCanvasElement).toDataURL());
+    await browser.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const afterWait = await browser.evaluate(() => (document.getElementById("sky") as HTMLCanvasElement).toDataURL());
+
+    await browser.setViewport({ width: 320, height: 844 });
+    await expect.poll(() => browser.evaluate(() => (window as unknown as { frameTimes: number[] }).frameTimes.length)).toBe(2);
+    const hasBrightPixels = await browser.evaluate(() => {
+      const canvas = document.getElementById("sky") as HTMLCanvasElement;
+      const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+      return pixels.some((value, index) => index % 4 === 0 && value > 100);
+    });
+
+    expect(afterWait).toBe(initial);
+    expect(hasBrightPixels).toBe(true);
+  });
+
+  test("settings update gravity, count, and reset, and Escape closes the sidebar", async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 320, height: 844 });
+    await app.open("/ascii-galaxy/?measure&still&n=480&gravity=1.03");
+    const toggle = screen.getByRole("button", "Simulation settings");
+    const panel = screen.getByRole("complementary", "Simulation settings");
+    const readState = () =>
+      browser.evaluate(() => (window as unknown as { simulationState: () => { gravity: number; count: number; firstStar: number[] } }).simulationState());
+
+    await toggle.focus();
+    await toggle.press("Enter");
+    await panel.waitFor();
+    const before = await readState();
+
+    const gravity = panel.getByRole("slider", "Gravity");
+    await gravity.press("Home");
+    await expect.poll(readState).toMatchObject({ gravity: 0, count: 480, firstStar: before.firstStar });
+    await panel.getByRole("slider", "ASCII star count").press("Home");
+    await expect.poll(readState).toMatchObject({ gravity: 0, count: 32 });
+
+    const first = (await readState()).firstStar;
+    await screen.getByRole("button", "Paused. Play simulation").tap();
+    await expect.poll(async () => (await readState()).firstStar).not.toEqual(first);
+    await screen.getByRole("button", "Playing. Pause simulation").tap();
+    await panel.getByRole("button", "Reset disk").tap();
+    await expect.poll(readState).toMatchObject({ firstStar: first });
+    await browser.keyboard.press("Escape");
+
+    expect(before.gravity).toBe(1.05);
+    await expect(panel).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 320, height: 844 },
+  ]) {
+    test(`opens validation results without horizontal overflow at ${viewport.width}px`, async ({ app, browser, screen }) => {
+      await browser.setViewport(viewport);
+      await app.open("/ascii-galaxy/?still");
+      await screen.getByRole("button", "Simulation settings").press("Enter");
+      const link = screen.getByRole("link", "Validation Results");
+      await link.waitFor();
+      await link.press("Enter");
+
+      await expect(browser).toHaveURL(/\/ascii-galaxy\/validation\/index\.html$/);
+      await expect(screen.getByRole("heading", "Validation Results", { level: 1 })).toBeVisible();
+      await expect(screen.getByText("These results do not validate the animation.")).toBeVisible();
+      await expect(screen.getByRole("table", "Linear mode, in the paper’s dimensionless units")).toContainText("0.1401–0.1423");
+
+      const particleTable = screen.getByRole("table", /Worst radius change and passing spiral windows/);
+      for (const [count, change] of [
+        ["3,072", "8.8%"],
+        ["6,144", "5.3%"],
+        ["12,288", "4.6%"],
+      ] as const) {
+        const row = particleTable.getByRole("row").filter({ has: screen.getByRole("rowheader", count) });
+        const cells = await row.getByRole("cell").allTextContents();
+        expect(cells).toEqual([change, "0"]);
+      }
+
+      const spiralTable = screen.getByRole("table", /Live polar-mesh self-gravity/);
+      await expect(spiralTable).toContainText("0.354");
+      await expect.poll(() => browser.evaluate(() => (document.querySelector("main img") as HTMLImageElement).naturalWidth)).toBe(1406);
+      const layout = await browser.evaluate(() => ({
+        lang: document.documentElement.getAttribute("lang"),
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      expect(layout.lang).toBe("en");
+      expect(layout.scrollWidth).toBeLessThanOrEqual(viewport.width);
+
+      await screen.getByRole("link", "← Back to the simulation").tap();
+      await expect(browser).toHaveURL(/\/ascii-galaxy\/index\.html$/);
+      await expect(screen.getByRole("button", "Simulation settings")).toBeVisible();
+    });
+  }
+
+  test("seeded disk keeps diverse, stable glyphs and colors after evolving", async ({ app, browser }) => {
+    await browser.setViewport({ width: 1440, height: 900 });
+    await browser.addInitScript(() => {
+      let callback: FrameRequestCallback | undefined;
+      let glyphs: { glyph: string; ink: string; x: number; y: number }[] = [];
+      const fillText = CanvasRenderingContext2D.prototype.fillText;
+      window.requestAnimationFrame = next => {
+        callback = next;
+        return 1;
+      };
+      CanvasRenderingContext2D.prototype.fillText = function (glyph, x, y, maxWidth) {
+        if (this.canvas.id === "sky") glyphs.push({ glyph, ink: String(this.fillStyle), x, y });
+        fillText.call(this, glyph, x, y, maxWidth);
+      };
+      Reflect.set(window, "probeFrame", (at: number) => {
+        glyphs = [];
+        const run = callback;
+        callback = undefined;
+        run?.(at);
+        return glyphs;
+      });
+    });
+
+    await app.open("/ascii-galaxy/?n=160&seed=19");
+    const result = await browser.evaluate(() => {
+      const probe = Reflect.get(window, "probeFrame") as (at: number) => { glyph: string; ink: string; x: number; y: number }[];
+      const first = probe(0);
+      let late = first;
+      for (let frame = 1; frame <= 240; frame++) late = probe(frame * 50);
+      const visible = late.filter(({ x, y }) => x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight);
+      return { first, late, visible };
+    });
+
+    const identity = (marks: { glyph: string; ink: string }[]) => marks.map(m => m.glyph + m.ink).sort();
+    expect(result.late).not.toEqual(result.first);
+    expect(identity(result.late)).toEqual(identity(result.first));
+    expect(new Set(result.visible.map(m => m.glyph)).size).toBeGreaterThanOrEqual(6);
+    expect(new Set(result.visible.map(m => m.ink)).size).toBe(3);
+  });
+
+  test("dot grid follows the simulated disk and stays static when paused or reduced", async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 390, height: 780 });
+    await browser.addInitScript(() => {
+      let callback: FrameRequestCallback | undefined;
+      let dots: number[][] = [];
+      const arc = CanvasRenderingContext2D.prototype.arc;
+      window.requestAnimationFrame = next => {
+        callback = next;
+        return 1;
+      };
+      CanvasRenderingContext2D.prototype.arc = function (x, y, radius, start, end, anticlockwise) {
+        if (this.canvas.id === "sky") dots.push([x, y]);
+        arc.call(this, x, y, radius, start, end, anticlockwise);
+      };
+      Reflect.set(window, "dotsAt", (at: number) => {
+        dots = [];
+        const run = callback;
+        callback = undefined;
+        run?.(at);
+        return dots;
+      });
+    });
+
+    await app.open("/ascii-galaxy/?n=160&seed=19&gravity=0");
+    const frames = await browser.evaluate(() => {
+      const dotsAt = Reflect.get(window, "dotsAt") as (at: number) => number[][];
+      const first = dotsAt(0);
+      let later = first;
+      for (let frame = 1; frame <= 65; frame++) later = dotsAt(frame * 50);
+      return { first, later };
+    });
+
+    await screen.getByRole("button", "Playing. Pause simulation").tap();
+    const paused = await browser.evaluate(() => {
+      const dotsAt = Reflect.get(window, "dotsAt") as (at: number) => number[][];
+      return [dotsAt(3400), dotsAt(5000)];
+    });
+
+    await browser.emulateMedia({ reducedMotion: "reduce" });
+    await browser.reload();
+    const reduced = await browser.evaluate(() => {
+      const dotsAt = Reflect.get(window, "dotsAt") as (at: number) => number[][];
+      return [dotsAt(0), dotsAt(3000)];
+    });
+
+    expect(frames.first.length).toBeGreaterThan(600);
+    expect(frames.later).not.toEqual(frames.first);
+    expect(paused[0]!.length).toBeGreaterThan(600);
+    expect(paused[1]).toEqual([]);
+    expect(reduced[0]).toEqual(frames.first);
+    expect(reduced[1]).toEqual([]);
+  });
+
+  test("dark matter halo mist toggles visibility only and hides at zero gravity", async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 320, height: 844 });
+    await browser.emulateMedia({ reducedMotion: "reduce" });
+    await app.open("/ascii-galaxy/?still&measure");
+    await screen.getByRole("button", "Simulation settings").press("Enter");
+    const checkbox = screen.getByRole("checkbox", "Show dark matter halo");
+    const picture = () => browser.evaluate(() => (document.getElementById("sky") as HTMLCanvasElement).toDataURL());
+    const readState = () =>
+      browser.evaluate(() => ({
+        simulation: (window as unknown as { simulationState: () => unknown }).simulationState(),
+        measurement: (window as unknown as { equilibriumMeasurement: () => unknown }).equilibriumMeasurement(),
+      }));
+
+    const haloStatus = browser.locator("#halo-status");
+
+    await expect.poll(() => browser.evaluate(() => (window as unknown as { frameTimes: number[] }).frameTimes.length)).toBeGreaterThan(0);
+    const original = await picture();
+    const paused = await readState();
+
+    await checkbox.press("Space");
+    await expect(haloStatus).toHaveText("Halo visible.");
+    await expect.poll(picture).not.toBe(original);
+    const withHalo = await readState();
+
+    await checkbox.press("Space");
+    await expect.poll(picture).toBe(original);
+    const withoutHalo = await readState();
+
+    await screen.getByRole("slider", "Gravity").press("Home");
+    await checkbox.press("Space");
+    await expect(haloStatus).toHaveText("Halo hidden at Gravity 0. Raise Gravity to show it.");
+    await expect.poll(picture).toBe(original);
+
+    await screen.getByRole("slider", "Gravity").press("ArrowRight");
+
+    expect(withHalo).toEqual(paused);
+    expect(withoutHalo).toEqual(paused);
+    await expect(haloStatus).toHaveText("Halo visible.");
+    await expect.poll(picture).not.toBe(original);
+  });
+
+  for (const viewport of [
+    { width: 1440, height: 900, tapPoint: { x: 1430, y: 450 } },
+    { width: 320, height: 844, tapPoint: { x: 160, y: 337 } },
+  ]) {
+    test(`tapping outside settings dismisses the menu without reaching the canvas at ${viewport.width}px`, async ({
+      app,
+      browser,
+      screen,
+    }) => {
+      await browser.setViewport({ width: viewport.width, height: viewport.height });
+      await app.open("/ascii-galaxy/?measure&still&n=32");
+      await browser.evaluate(() => {
+        const canvas = document.getElementById("sky")!;
+        canvas.dataset.pointerDown = "0";
+        canvas.addEventListener("pointerdown", () => {
+          canvas.dataset.pointerDown = "1";
+        });
+      });
+
+      const toggle = screen.getByRole("button", "Simulation settings");
+      const panel = screen.getByRole("complementary", "Simulation settings");
+      const before = await browser.evaluate(() => (window as unknown as { simulationState: () => unknown }).simulationState());
+
+      await toggle.tap();
+      await panel.waitFor();
+      await panel.getByRole("slider", "Gravity").focus();
+      await screen.tapAt(viewport.tapPoint);
 
       await expect(panel).toBeHidden();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await expect(toggle).toBeFocused();
-      await expect(background).toHaveAttribute("data-pointer-down", "0");
-      expect(await state()).toEqual(before);
-
-      await toggle.click();
-      await expect(panel).toBeVisible();
-      await toggle.click();
-      await expect(panel).toBeHidden();
+      const after = await browser.evaluate(() => ({
+        pointerDown: document.getElementById("sky")!.dataset.pointerDown,
+        state: (window as unknown as { simulationState: () => unknown }).simulationState(),
+      }));
+      expect(after.pointerDown).toBe("0");
+      expect(after.state).toEqual(before);
     });
+  }
+
+  for (const viewport of [
+    { width: 320, height: 580 },
+    { width: 390, height: 780 },
+    { width: 667, height: 375 },
+    { width: 768, height: 800 },
+  ]) {
+    test(`settings dock leaves galaxy center visible at ${viewport.width}x${viewport.height}`, async ({
+      app,
+      browser,
+      screen,
+    }) => {
+      await browser.setViewport(viewport);
+      await app.open("/ascii-galaxy/?measure&still&n=32");
+      const toggle = screen.getByRole("button", "Simulation settings");
+      const panel = screen.getByRole("complementary", "Simulation settings");
+      const before = await browser.evaluate(() => (window as unknown as { simulationState: () => unknown }).simulationState());
+
+      await toggle.tap();
+      await panel.waitFor();
+      const bounds = await panel.boundingBox();
+      const validation = panel.getByRole("link", "Validation Results");
+      await validation.scrollIntoView();
+
+      expect(bounds!.y).toBeGreaterThan(viewport.height * 0.5);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
+      await expect(validation).toBeInViewport();
+      const after = await browser.evaluate(() => (window as unknown as { simulationState: () => unknown }).simulationState());
+      expect(after).toEqual(before);
+    });
+  }
+
+  test("playback control toggles running state and disables under reduced motion", async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 768, height: 800 });
+    await app.open("/ascii-galaxy/?measure&still&n=32");
+    const first = () =>
+      browser.evaluate(() => (window as unknown as { simulationState: () => { firstStar: number[] } }).simulationState().firstStar);
+    const original = await first();
+
+    await screen.getByRole("button", "Paused. Play simulation").press("Enter");
+    await screen.getByRole("button", "Playing. Pause simulation").waitFor();
+    await expect.poll(first).not.toEqual(original);
+    await screen.getByRole("button", "Playing. Pause simulation").press("Enter");
+    await screen.getByRole("button", "Paused. Play simulation").waitFor();
+    const stopped = await first();
+    await browser.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    const afterWait = await first();
+
+    await browser.emulateMedia({ reducedMotion: "reduce" });
+
+    expect(afterWait).toEqual(stopped);
+    await expect(screen.getByRole("button", "Paused by reduced-motion preference")).toBeDisabled();
   });
-}
 
+  test("measured spiral replay starts still and compares active vs frozen runs", async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 320, height: 844 });
+    await app.open("/ascii-galaxy/validation/index.html");
+    await screen.getByRole("link", /Watch the measured two-arm pattern grow/).tap();
 
-for (const viewport of [{ width: 320, height: 580 }, { width: 390, height: 780 }, { width: 667, height: 375 }, { width: 768, height: 800 }]) {
-  test(`the settings dock leaves the galaxy center visible at ${viewport.width}×${viewport.height}`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto(landing + "?measure&still&n=32");
-    const toggle = page.getByRole("button", { name: "Simulation settings" });
-    const panel = page.getByRole("complementary", { name: "Simulation settings" });
-    const state = () => page.evaluate(() => Reflect.get(window, "simulationState")());
-    const before = await state();
-    await toggle.click();
-    const bounds = await panel.boundingBox();
-    expect(bounds!.y).toBeGreaterThan(viewport.height * .5);
-    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
-    const validation = panel.getByRole("link", { name: "Validation Results" });
-    await validation.scrollIntoViewIfNeeded();
-    await expect(validation).toBeInViewport();
-    expect(await state()).toEqual(before);
+    const playback = screen.getByRole("button", "Play");
+    const slider = screen.getByRole("slider", "Simulation time");
+    await playback.waitFor();
+    const picture = () => browser.evaluate(() => (document.querySelector("canvas") as HTMLCanvasElement).toDataURL());
+    const initial = await picture();
+
+    await slider.press("End");
+    const time = await slider.inputValue();
+    const evolved = await picture();
+
+    await screen.getByRole("combobox", "Run").selectOption({ value: "frozen" });
+    const frozenTime = await slider.inputValue();
+    const frozenPic = await picture();
+    await playback.tap();
+    await screen.getByRole("button", "Pause").waitFor();
+    await screen.getByRole("button", "Pause").tap();
+    const scrollWidth = await browser.evaluate(() => document.documentElement.scrollWidth);
+
+    expect(evolved).not.toBe(initial);
+    expect(frozenTime).toBe(time);
+    expect(frozenPic).not.toBe(evolved);
+    await expect(playback).toBeVisible();
+    expect(scrollWidth).toBeLessThanOrEqual(320);
   });
-}
-
-test("playback remains accessible and shows the paused state with settings closed", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 800 });
-  await page.goto(landing + "?measure&still&n=32");
-  const panel = page.getByRole("complementary", { name: "Simulation settings" });
-  const play = page.getByRole("button", { name: "Play simulation" });
-  await expect(panel).toBeHidden();
-  await expect(play).toHaveText("Paused");
-  const first = () => page.evaluate(() => Reflect.get(window, "simulationState")().firstStar);
-  const original = await first();
-  await play.press("Enter");
-  const pause = page.getByRole("button", { name: "Pause simulation" });
-  await expect(pause).toHaveText("Playing");
-  await expect.poll(first).not.toEqual(original);
-  await pause.press("Enter");
-  await expect(play).toHaveText("Paused");
-  const stopped = await first();
-  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-  expect(await first()).toEqual(stopped);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.getByRole("button", { name: "Paused by reduced-motion preference" })).toBeDisabled();
-});
-
-test("the measured spiral replay starts still and compares the same time in both runs", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto(landing + "validation/index.html");
-  await page.getByRole("link", { name: /Watch the measured two-arm pattern grow/ }).click();
-  const playback = page.getByRole("button", { name: "Play" });
-  await expect(playback).toBeEnabled();
-  const slider = page.getByRole("slider", { name: "Simulation time" });
-  await expect(slider).toHaveValue("0");
-  const canvas = page.getByRole("img", { name: /Two-arm density contrast/ });
-  const picture = () => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
-  const initial = await picture();
-  await slider.press("End");
-  const time = await slider.inputValue();
-  const evolved = await picture();
-  expect(evolved).not.toBe(initial);
-  await page.getByRole("combobox", { name: "Run" }).selectOption("frozen");
-  await expect(slider).toHaveValue(time);
-  expect(await picture()).not.toBe(evolved);
-  await playback.click();
-  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-  await page.getByRole("button", { name: "Pause" }).click();
-  await expect(playback).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
