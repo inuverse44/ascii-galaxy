@@ -153,9 +153,11 @@ const toggle = document.getElementById("settings-toggle");
 const gravity = document.getElementById("gravity");
 const gravityValue = document.getElementById("gravity-value");
 const showHalo = document.getElementById("show-halo");
+const haloStatus = document.getElementById("halo-status");
 const count = document.getElementById("count");
 const countValue = document.getElementById("count-value");
-const pause = document.getElementById("pause");
+const playback = document.getElementById("playback-toggle");
+const playbackStatus = document.getElementById("playback-status");
 let paused = options.still;
 let previous;
 let accumulator = 0;
@@ -184,10 +186,25 @@ gravityValue.value = gravity.value;
 gravity.addEventListener("input", () => {
   gravityValue.value = gravity.value;
   setGravity(system, gravity.valueAsNumber);
+  syncHaloStatus();
   schedule();
 });
 
-showHalo.addEventListener("change", schedule);
+function syncHaloStatus() {
+  const atZeroGravity = system.gravity === 0;
+  haloStatus.hidden = !showHalo.checked;
+  haloStatus.toggleAttribute("data-inactive", atZeroGravity);
+  const status = !showHalo.checked ? "" : atZeroGravity
+    ? "Halo hidden at Gravity 0. Raise Gravity to show it."
+    : "Halo visible.";
+  if (haloStatus.textContent !== status) haloStatus.textContent = status;
+}
+
+showHalo.addEventListener("change", () => {
+  syncHaloStatus();
+  schedule();
+});
+syncHaloStatus();
 
 count.min = String(MIN_COUNT);
 count.max = String(MAX_COUNT);
@@ -212,11 +229,15 @@ count.addEventListener("change", () => {
 document.getElementById("reset").addEventListener("click", resetDisk);
 
 function syncPause() {
-  pause.textContent = paused ? "Resume" : "Pause";
-  pause.disabled = reducedMotion.matches;
+  const reduced = reducedMotion.matches;
+  const stopped = paused || reduced;
+  playback.disabled = reduced;
+  playback.dataset.state = stopped ? "paused" : "playing";
+  playbackStatus.textContent = stopped ? "Paused" : "Playing";
+  playback.setAttribute("aria-label", reduced ? "Paused by reduced-motion preference" : paused ? "Paused. Play simulation" : "Playing. Pause simulation");
 }
 
-pause.addEventListener("click", () => {
+playback.addEventListener("click", () => {
   paused = !paused;
   previous = undefined;
   syncPause();

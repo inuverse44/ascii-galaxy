@@ -62,9 +62,9 @@ test("settings change the actual gravity and count and Escape closes the sidebar
   await expect.poll(state).toMatchObject({ gravity: 0, count: 32 });
 
   const first = (await state()).firstStar;
-  await panel.getByRole("button", { name: "Resume" }).click();
+  await page.getByRole("button", { name: "Play simulation" }).click();
   await expect.poll(async () => (await state()).firstStar).not.toEqual(first);
-  await panel.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Pause simulation" }).click();
   await panel.getByRole("button", { name: "Reset disk" }).click();
   await expect.poll(state).toMatchObject({ firstStar: first });
   await page.keyboard.press("Escape");
@@ -160,7 +160,7 @@ test("the dot grid moves with the simulated disk and is static when paused or re
   expect(frames.first.length).toBeGreaterThan(600);
   expect(frames.later).not.toEqual(frames.first);
   await page.getByRole("button", { name: "Simulation settings" }).click();
-  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Pause simulation" }).click();
   const paused = await page.evaluate(() => {
     const dotsAt = Reflect.get(window, "dotsAt");
     return [dotsAt(3400), dotsAt(5000)];
@@ -196,6 +196,7 @@ test("the dark matter mist is optional and does not change the paused simulation
   const paused = await state();
   await field.press("Space");
   await expect(field).toBeChecked();
+  await expect(page.locator("#halo-status")).toHaveText("Halo visible.");
   await expect.poll(picture).not.toBe(original);
   expect(await state()).toEqual(paused);
   await field.press("Space");
@@ -206,7 +207,11 @@ test("the dark matter mist is optional and does not change the paused simulation
   await field.press("Space");
   await expect(field).toBeChecked();
   await expect.poll(async () => (await state()).simulation.gravity).toBe(0);
+  await expect(page.locator("#halo-status")).toHaveText("Halo hidden at Gravity 0. Raise Gravity to show it.");
   await expect.poll(picture).toBe(original);
+  await page.getByRole("slider", { name: "Gravity" }).press("ArrowRight");
+  await expect(page.locator("#halo-status")).toHaveText("Halo visible.");
+  await expect.poll(picture).not.toBe(original);
 });
 
 for (const { name, viewport, hasTouch } of [
@@ -233,7 +238,7 @@ for (const { name, viewport, hasTouch } of [
       await gravity.focus();
       await expect(panel).toBeVisible();
 
-      if (hasTouch) await page.touchscreen.tap(6, viewport.height - 10);
+      if (hasTouch) await page.touchscreen.tap(viewport.width / 2, viewport.height * .4);
       else await page.mouse.click(viewport.width - 10, viewport.height / 2);
 
       await expect(panel).toBeHidden();
@@ -249,3 +254,45 @@ for (const { name, viewport, hasTouch } of [
     });
   });
 }
+
+
+for (const viewport of [{ width: 320, height: 580 }, { width: 390, height: 780 }, { width: 667, height: 375 }, { width: 768, height: 800 }]) {
+  test(`the settings dock leaves the galaxy center visible at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(landing + "?measure&still&n=32");
+    const toggle = page.getByRole("button", { name: "Simulation settings" });
+    const panel = page.getByRole("complementary", { name: "Simulation settings" });
+    const state = () => page.evaluate(() => Reflect.get(window, "simulationState")());
+    const before = await state();
+    await toggle.click();
+    const bounds = await panel.boundingBox();
+    expect(bounds!.y).toBeGreaterThan(viewport.height * .5);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
+    const validation = panel.getByRole("link", { name: "Validation Results" });
+    await validation.scrollIntoViewIfNeeded();
+    await expect(validation).toBeInViewport();
+    expect(await state()).toEqual(before);
+  });
+}
+
+test("playback remains accessible and shows the paused state with settings closed", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 800 });
+  await page.goto(landing + "?measure&still&n=32");
+  const panel = page.getByRole("complementary", { name: "Simulation settings" });
+  const play = page.getByRole("button", { name: "Play simulation" });
+  await expect(panel).toBeHidden();
+  await expect(play).toHaveText("Paused");
+  const first = () => page.evaluate(() => Reflect.get(window, "simulationState")().firstStar);
+  const original = await first();
+  await play.press("Enter");
+  const pause = page.getByRole("button", { name: "Pause simulation" });
+  await expect(pause).toHaveText("Playing");
+  await expect.poll(first).not.toEqual(original);
+  await pause.press("Enter");
+  await expect(play).toHaveText("Paused");
+  const stopped = await first();
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  expect(await first()).toEqual(stopped);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.getByRole("button", { name: "Paused by reduced-motion preference" })).toBeDisabled();
+});
