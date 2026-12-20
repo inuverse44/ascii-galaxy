@@ -29,6 +29,24 @@
   <p>In an offline calculation, a two-armed spiral grew under the stellar disk’s own gravity. Its pattern speed and linear growth rate were close to the values in <a href="https://academic.oup.com/mnras/article/517/2/2610/6747152">Sellwood and Carlberg (2022), Table 2</a>.</p>
   <p class="note"><strong>These results do not validate the animation.</strong> The browser evolves a different, smaller disk. It does not run the offline spiral benchmark described below.</p>
 
+  <section id="particle-count" aria-labelledby="particle-count-heading">
+    <h2 id="particle-count-heading">What changed with more particles</h2>
+    <p>In an offline disk with a rigid Burkert halo, the radius enclosing 90% of the stellar mass varied less at higher particle counts. None of these runs showed a two-armed spiral that passed the coherence test.</p>
+    <table>
+      <caption>Worst radius change and passing spiral windows across four live runs at each count</caption>
+      <thead>
+        <tr><th scope="col">Particles</th><th scope="col">Max. radius change</th><th scope="col">Passing windows</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">3,072</th><td>8.8%</td><td>0</td></tr>
+        <tr><th scope="row">6,144</th><td>5.3%</td><td>0</td></tr>
+        <tr><th scope="row">12,288</th><td>4.6%</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p>At each count we used two random seeds, with and without a narrow deficit in stellar angular momentum. In each matched series only the particle count changed. The two higher counts added eight live runs with tree-based self-gravity and eight controls in a fixed, smooth field. All reached model time 32. The test looks for a detectable two-arm pattern winding across four radial rings and rotating at a shared rate over a four-time-unit window.</p>
+    <p>The same four-ring diagnostic detected the expected linear mode in a separate half-mass Mestel disk pilot at 65,536 particles (two seeds) and 16,384 (one seed). That pilot used a different disk and a mesh that evolved only the two-arm component. It was not an exact reproduction of the paper. The new runs neither validate the browser solver nor establish convergence or rule out spirals at other radii, times, or settings.</p>
+  </section>
+
   <h2>The browser model</h2>
   <p>The browser advances a planar stellar disk with its full softened pairwise self-gravity and an additional, rigid spherical dark matter halo. The halo follows the cored density profile of <a href="https://arxiv.org/abs/astro-ph/0004397">Salucci and Burkert (2000)</a>; it is not fitted to any particular galaxy. Its core radius is 0.90 in simulation units, and it encloses 2.5 stellar disk masses within the stellar edge at 1.80. The halo does not respond to the stars. There is no gas component.</p>
   <math display="block" aria-label="Burkert halo density equals central density divided by one plus x times one plus x squared, with x the radius in core units.">

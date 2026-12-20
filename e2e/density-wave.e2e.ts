@@ -85,7 +85,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 844 
     await expect(page.getByRole("heading", { level: 1, name: "Validation Results" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByText("These results do not validate the animation.")).toBeVisible();
-    await expect(page.getByRole("table")).toContainText("0.1401–0.1423");
+    await expect(page.getByRole("table", { name: "Linear mode, in the paper’s dimensionless units" })).toContainText("0.1401–0.1423");
+    const particleCounts = page.getByRole("table", { name: /Worst radius change and passing spiral windows/ });
+    await expect(particleCounts).toBeVisible();
+    for (const [count, change] of [["3,072", "8.8%"], ["6,144", "5.3%"], ["12,288", "4.6%"]]) {
+      const row = particleCounts.getByRole("row").filter({ has: page.getByRole("rowheader", { name: count, exact: true }) });
+      await expect(row.getByRole("cell")).toHaveText([change, "0"]);
+    }
     await expect.poll(() => page.locator("main img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1406);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     await page.getByRole("link", { name: "Back to the simulation" }).click();
