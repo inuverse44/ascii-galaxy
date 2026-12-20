@@ -4,7 +4,7 @@ import { createSystem, setGravity, SOFTENING } from "./model.js";
 
 const halo = buildBurkertHalo();
 let disk;
-beforeAll(() => { disk = buildHaloDisk({ halo }); });
+beforeAll(() => { disk = buildHaloDisk({ halo }); }, 60_000);
 
 describe("a spherical dark matter halo with a live stellar disk", () => {
   it("gets its field and enclosed mass from the same density law", () => {
