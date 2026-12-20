@@ -29,11 +29,20 @@
   <p>In an offline calculation, a two-armed spiral grew under the stellar disk’s own gravity. Its pattern speed and linear growth rate were close to the values in <a href="https://academic.oup.com/mnras/article/517/2/2610/6747152">Sellwood and Carlberg (2022), Table 2</a>.</p>
   <p class="note"><strong>These results do not validate the animation.</strong> The browser evolves a different, smaller disk. It does not run the offline spiral benchmark described below.</p>
 
-  <h2>One minute disk stability</h2>
-  <p>The browser uses a separate equilibrium disk model. Its smooth 2D position and velocity distribution is stationary in the target potential. The finite-particle run keeps actual pairwise self-gravity at 25% of its original weight and uses a fixed axisymmetric residual to match that smooth target. This is a controlled test model, not a realistic halo or a validation of spiral arms.</p>
+  <h2>The browser model</h2>
+  <p>The browser advances a planar stellar disk with its full softened pairwise self-gravity and an additional, rigid spherical dark matter halo. The halo follows the cored density profile of <a href="https://arxiv.org/abs/astro-ph/0004397">Salucci and Burkert (2000)</a>; it is not fitted to any particular galaxy. Its core radius is 0.90 in simulation units, and it encloses 2.5 stellar disk masses within the stellar edge at 1.80. The halo does not respond to the stars. There is no gas component.</p>
+  <math display="block" aria-label="Burkert halo density equals central density divided by one plus x times one plus x squared, with x the radius in core units.">
+    <mrow><mi>ρ</mi><mo>(</mo><mi>r</mi><mo>)</mo><mo>=</mo><mfrac><msub><mi>ρ</mi><mn>0</mn></msub><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mi>x</mi><mo>)</mo><mo>(</mo><mn>1</mn><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup><mo>)</mo></mrow></mfrac><mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac></mrow>
+  </math>
+  <p>The radial halo acceleration is <i>−GM</i><sub>halo</sub>(&lt;<i>r</i>)/<i>r</i><sup>2</sup>. The initial velocity distribution is sampled in the combined smooth disk and halo potential; the disk’s mean field is not added as a separate force during integration. The blue mist uses the halo’s projected column density with a display contrast curve and outer fade. It is not visible light and its checkbox does not change the forces.</p>
+  <p>Three runs at 480 stars and unit gravity passed the one-minute disk-size check at model time 21. Sampled every 0.25 time units, the largest absolute change in the 90%-mass radius was 13.1%; the largest growth in the 95%-mass radius was 19.7%; at most 2.7% of particles were beyond 1.5 times the initial 90%-mass radius. These checks measure disk retention, not the formation of coherent spiral arms.</p>
+
+  <h2>The earlier equilibrium model</h2>
+  <p>An earlier version of the browser used a separate equilibrium disk model. Its smooth 2D position and velocity distribution is stationary in the target potential. The finite-particle run keeps actual pairwise self-gravity at 25% of its original weight and uses a fixed axisymmetric residual to match that smooth target. This is a controlled test model, not a realistic halo or a validation of spiral arms.</p>
   <p>At the standard setting of 480 stars, three seeds reached simulation time 21, equivalent to 60 seconds at the app’s playback rate. At samples spaced by 0.25 simulation units, the radius enclosing 90% of the mass stayed within 12.8% of its initial value. At most 4.2% of particles were beyond 1.5 times the initial 90% radius. A 128-star run did not meet the same limits. Two Chromium sessions at 1,440 px and 390 px also ran for 61 real seconds at the intended playback rate under the standard settings.</p>
 
   <h2>Equations of motion</h2>
+  <p>These equations record the earlier residual-potential model, not the current halo model.</p>
   <p>Each point is a particle of mass <i>m</i><sub>i</sub> = 1/<i>N</i> in a plane, and <i>R</i> = ‖<b>x</b>‖ is its distance from the center. These equations use dimensionless simulation units. The gravity slider <i>G</i> multiplies both force terms. The live weight is <i>λ</i> = 0.25, and the Plummer softening length is <i>ε</i> = 0.045.</p>
   <math display="block" aria-label="Position derivative equals velocity.">
     <mrow>
@@ -93,6 +102,7 @@
   <p>No more than 5% of the particles may lie beyond 1.5 times the initial 90% radius. All three standard runs used 480 particles at <i>G</i> = 1. These criteria measure whether the disk survives, not whether a spiral arm persists.</p>
 
   <h2>How the arms grew</h2>
+  <p><a href="./replay/">Watch the measured two-arm pattern grow</a> and switch to the fixed-field control at the same time. This is a replay of the offline seeded experiment, not the live halo simulation.</p>
   <p>The benchmark uses a thin, tapered half-mass Mestel disk with a fixed total axisymmetric field, a nominal untapered Toomre <i>Q</i> of 1.5, and an orbit-stratified quiet start. A narrow deficit in the initial angular momentum distribution seeds the instability. The solver computes the disk’s two-fold (<i>m</i> = 2) self-gravity on a softened radial mesh. It does not prescribe spiral-shaped orbits.</p>
   <p>In the matched control, the same stars start in the same positions and velocities and feel the same axisymmetric field, but the two-fold self-gravity is switched off. A separate run keeps the live force but removes the initial deficit.</p>
 
