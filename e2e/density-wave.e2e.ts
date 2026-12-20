@@ -29,7 +29,7 @@ describe("ASCII Galaxy density-wave landing", () => {
       await expect
         .poll(() => browser.evaluate(() => (document.getElementById("sky") as HTMLCanvasElement).toDataURL()))
         .not.toBe(initial);
-      await expect(screen.getByText(/No spiral shape is imposed/)).toBeVisible();
+      await expect(screen.getByText(/Spiral arms form from gravity alone/)).toBeVisible();
       const debug = await browser.evaluate(() => ({
         hasFrameTimes: "frameTimes" in window,
         errors: (window as unknown as { __errors: string[] }).__errors,
