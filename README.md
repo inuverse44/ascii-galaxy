@@ -11,8 +11,8 @@ The published app lives in [`prototypes/density-wave/`](prototypes/density-wave/
 ```sh
 npm install
 npm run dev          # open the page; add ?seed=<integer> to the URL to see the same sky again
-npm test             # unit tests
-npm run test:e2e     # browser tests (builds first; needs Playwright's Chromium)
+npm test             # unit tests (published disk + workflow checks)
+npm run test:e2e     # browser tests via e2e + @e2e-dev/web (needs Chromium: npx @e2e-dev/web install chromium)
 npm run check:workflows   # the workflow rules (R-21)
 npm run screenshot -- <dir> [--seed <n>]   # PC and phone width screenshots (needs Playwright's Chromium)
 ```

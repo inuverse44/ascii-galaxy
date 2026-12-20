@@ -11,13 +11,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test": "vitest run prototypes/density-wave scripts",
+    "test:classic": "vitest run src",
+    "test:e2e": "e2e run",
     "check:workflows": "node scripts/check-workflows.mjs",
     "screenshot": "node scripts/screenshot.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
+    "@e2e-dev/web": "^0.17.2",
+    "e2e": "^0.26.1",
     "typescript": "^7.0.2",
     "vite": "8.3.7",
     "vitest": "^5.0.5",
