@@ -195,7 +195,7 @@ int main(int argc,char** argv){
   cerr<<"N="<<N<<" mass="<<mass<<" dt="<<dt<<" end="<<end<<" grid="<<gn<<" force="<<force<<" df="<<groove<<" seed="<<seed<<'\n';
   Mesh mesh(gn);mesh.forces(p,mass/N,live);
   cout<<setprecision(10);
-  
+
   report(p,0);
   int steps=lround(end/dt), every=max(1,int(lround(1/dt)));
   for(int step=1;step<=steps;step++){
@@ -205,4 +205,3 @@ int main(int argc,char** argv){
     if(step%every==0||step==steps)report(p,step*dt);
   }
 }
-
