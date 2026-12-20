@@ -124,6 +124,12 @@ describe("ASCII Galaxy density-wave landing", () => {
 
       const spiralTable = screen.getByRole("table", /Live polar-mesh self-gravity/);
       await expect(spiralTable).toContainText("0.354");
+      const retentionTable = screen.getByRole("table", /Worst retention measurements/);
+      const retentionRow = retentionTable.getByRole("row").filter({
+        has: screen.getByRole("rowheader", "0, 2, 3, 4", { exact: true }),
+      });
+      expect(await retentionRow.getByRole("cell").allTextContents()).toEqual(["52.4%", "65.2%", "10.9%", "5 / 11"]);
+      await expect(screen.getByRole("heading", "The earlier pairwise halo model")).toBeVisible();
       await expect.poll(() => browser.evaluate(() => (document.querySelector("main img") as HTMLImageElement).naturalWidth)).toBe(1406);
       const layout = await browser.evaluate(() => ({
         lang: document.documentElement.getAttribute("lang"),

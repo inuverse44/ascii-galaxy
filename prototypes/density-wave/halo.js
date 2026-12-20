@@ -86,6 +86,8 @@ export function buildSpiralDisk({
   qInnerScale = 0.44,
   softening = MESH_SOFTENING,
   modes = MESH_MODES,
+  meshNr = 64,
+  meshRadius = 3.6,
 } = {}) {
   const bulgeField = r => {
     if (bulgeMass <= 0) return [0, 0];
@@ -136,7 +138,7 @@ export function buildSpiralDisk({
   const invDisk = makeInverse(cdfDisk, normDisk);
   const invBulge = makeInverse(cdfBulge, normBulge);
 
-  const mesh = createPolarMesh({ nr: 64, rMax: 3.6, modes, softening });
+  const mesh = createPolarMesh({ nr: meshNr, rMax: meshRadius, modes, softening });
   const ringMass = new Float64Array(mesh.nr);
   const smoothSamples = 2048;
   const depositSmooth = (invFn, fraction) => {
