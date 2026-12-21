@@ -1,3 +1,4 @@
+import { phaseMix, sampleGroove } from "./orbit-phase.mjs";
 import { parseArgs } from "node:util";
 import { buildSpiralDisk, buildBurkertHalo, SPIRAL_HALO_CORE } from "../prototypes/density-wave/halo.js";
 import { advance, createSystem } from "../prototypes/density-wave/model.js";
@@ -13,6 +14,12 @@ const { values, positionals } = parseArgs({
     "live-only": { type: "boolean" },
     "mesh-nr": { type: "string" },
     "mesh-radius": { type: "string" },
+    "phase-mix": { type: "boolean" },
+    "phase-seed": { type: "string" },
+    "groove-depth": { type: "string" },
+    "groove-center": { type: "string" },
+    "groove-width": { type: "string" },
+    "orbit-cap": { type: "string" },
   },
 });
 
@@ -261,13 +268,28 @@ function runOne(stars, live) {
 }
 
 for (const seed of seeds) {
-  const stars = disk.particles({ count, seed, gravity: 1 });
+  const phaseSeed = positive(values["phase-seed"] ?? seed + 312847, "phase-seed", true);
+  const groove = values["groove-depth"] === undefined ? null : {
+    depth: Number(values["groove-depth"]),
+    center: positive(values["groove-center"] ?? 1, "groove-center"),
+    width: positive(values["groove-width"] ?? .1, "groove-width"),
+    orbitCap: values["orbit-cap"] === undefined ? Infinity : positive(values["orbit-cap"], "orbit-cap"),
+  };
+  if (!groove && (values["groove-center"] || values["groove-width"] || values["orbit-cap"])) {
+    throw new Error("Groove parameters require --groove-depth");
+  }
+  if (groove?.orbitCap <= disk.rEdge) throw new Error("orbit-cap must be outside the initial disk");
+  const original = groove ? sampleGroove(disk, {count, seed, ...groove}) : disk.particles({ count, seed, gravity: 1 });
+  const phase = values["phase-mix"] ? phaseMix(original, disk, phaseSeed) : null;
+  const stars = phase?.mixed ?? original;
   const live = runOne(stars, true);
   const frozen = values["live-only"] ? null : runOne(stars, false);
   const initialUnbound = stars.filter(p => (p.vx * p.vx + p.vy * p.vy) / 2 +
     disk.totalPotential(Math.hypot(p.x, p.y)) >= 0).length;
   console.log(JSON.stringify({
     seed, count, duration, dt, modes: disk.mesh.modes,
+    ...(phase && {phase: {seed:phaseSeed, unbound:phase.unbound, maxDE:phase.maxDE, maxDL:phase.maxDL, maxApocenter:phase.maxApocenter}}),
+    ...(groove && {groove: {...groove, orbitCap:Number.isFinite(groove.orbitCap) ? groove.orbitCap : null}}),
     haloMassAtEdge: disk.halo.massAtEdge, targetQ: config.targetQ ?? 1.22,
     softening: disk.mesh.softening, meshNr: disk.mesh.nr, meshRadius: disk.mesh.rMax,
     initialUnbound, live, frozen,
