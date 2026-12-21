@@ -16,7 +16,8 @@
   .note { border-inline-start: .23rem solid #52606d; background: #f3f5f7; padding: .75rem 1rem; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   caption { text-align: left; margin-bottom: .4rem; }
-  th, td { text-align: left; padding: .55rem .4rem; border-bottom: 1px solid #a5adb5; }
+  code { overflow-wrap: anywhere; }
+  th, td { overflow-wrap: anywhere; text-align: left; padding: .55rem .4rem; border-bottom: 1px solid #a5adb5; }
   figure { margin: 1.5rem 0 0; }
   img { display: block; width: 100%; height: auto; }
   figcaption { font-size: .92rem; color: #3f464d; margin-top: .55rem; }
@@ -27,7 +28,7 @@
   <nav aria-label="ASCII Galaxy"><a href="../index.html">← Back to the simulation</a></nav>
   <h1>Validation Results</h1>
   <p>In an offline calculation, a two-armed spiral grew under the stellar disk’s own gravity. Its pattern speed and linear growth rate were close to the values in <a href="https://academic.oup.com/mnras/article/517/2/2610/6747152">Sellwood and Carlberg (2022), Table 2</a>.</p>
-  <p class="note"><strong>These results do not validate the animation.</strong> The browser evolves a different, smaller disk. It does not run the offline spiral benchmark described below.</p>
+  <p class="note"><strong>These results do not validate the animation.</strong> The browser evolves a different, smaller disk from the offline Mestel benchmark. The numerical tests of the current browser model below also do not measure real-time device performance.</p>
 
   <section id="browser-spiral" aria-labelledby="browser-spiral-heading">
     <h2 id="browser-spiral-heading">Cold disk with polar Fourier-mesh self-gravity (current browser model)</h2>
@@ -44,6 +45,26 @@
       </tbody>
     </table>
     <p>In seeds 1 and 7, coherent trailing two-armed spirals wind across all four radial rings (0.45–1.53) and rotate at a shared pattern speed (&Omega;<sub>p</sub> &approx; 0.92–0.97) over four-time-unit windows; seed 19 also reaches 4&times; the frozen control amplitude alongside transient <i>m</i> = 3 competition. Every matched frozen-field control stays near Poisson noise with 0 passing windows.</p>
+  </section>
+
+  <section id="disk-retention" aria-labelledby="disk-retention-heading">
+    <h2 id="disk-retention-heading">Disk retention over one minute</h2>
+    <p>The current 2,400-particle model does not pass the disk-size criterion. We evolved it to <i>t</i> = 51 at the browser's step of 1/240 (12,240 steps, equivalent to 60 seconds at the intended playback rate of 0.85). These are numerical runs, not device timing tests. All cases use unit gravity; radius statistics are sampled every 0.25 time units and spiral coherence every 0.5.</p>
+    <table>
+      <caption>Worst retention measurements and passing spiral windows, seeds 1 and 7</caption>
+      <thead><tr><th scope="col">Live modes</th><th scope="col">R90 change</th><th scope="col">R95 growth</th><th scope="col">Outer fraction</th><th scope="col">Windows</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">0, 2, 3, 4</th><td>52.4%</td><td>65.2%</td><td>10.9%</td><td>5 / 11</td></tr>
+        <tr><th scope="row">0, 2</th><td>51.7%</td><td>61.7%</td><td>10.3%</td><td>8 / 9</td></tr>
+        <tr><th scope="row">0</th><td>14.9%</td><td>15.6%</td><td>1.0%</td><td>0 / 0</td></tr>
+        <tr><th scope="row">Frozen</th><td>10.2%</td><td>11.8%</td><td>0.8%</td><td>0 / 0</td></tr>
+        <tr><th scope="row">0, 2, heavier halo</th><td>13.4%</td><td>13.9%</td><td>0.8%</td><td>0 / 0</td></tr>
+      </tbody>
+    </table>
+    <p>Limits are 15% absolute R90 change, 25% R95 growth, and 5% beyond 1.5 times the initial R90. The table reports each metric's worst sampled result across the two seeds; spiral windows are overlapping four-time-unit intervals, not independent events; counts are listed in seed 1 / seed 7 order. The first four rows use identical initial particles for each seed. The last row changes the enclosed halo mass from 0.80 to 1.40 and recomputes the initial velocities. It retains the disk but does not pass the two-arm test.</p>
+    <p>For an enlarged mesh at nearly the same radial spacing (128 nodes, outer radius 7.257 rather than 3.6), the seed-7 <i>m</i> = 0, 2 run had no sampled mesh exits, yet R90 changed by 41.4%. The maximum relative deviation of its discrete mesh energy was 0.0032% and total angular momentum drift was below 10<sup>−12</sup>. This is finite-resolution evidence, not a proof of energy conservation. Its maximum mass-weighted RMS change in individual specific angular momentum was 0.480, versus below 10<sup>−12</sup> in the frozen field. The disk redistributes angular momentum even while conserving the total.</p>
+    <p>The seed-1 initial sample also has one star with positive energy in the smooth total potential. This is an independent initialization defect; it cannot explain the large R90 change in seed 7. Increasing the resolution alone, suppressing other harmonics, or strengthening the rigid halo has not yet demonstrated both disk retention and coherent arms. The behavior is consistent with spiral-induced scattering and heating discussed in <a href="https://arxiv.org/abs/1403.1135">Sellwood and Carlberg (2014)</a>, but this model has not established a specific resonance or physical convergence.</p>
+    <p>Reproduce these measurements with <a href="https://github.com/inuverse44/ascii-galaxy/blob/main/scripts/spiral-bench.mjs"><code>spiral-bench.mjs</code></a>. Run <code>node scripts/spiral-bench.mjs 2400 51 1,7 --steps-per-unit=240</code> from the repository root. Repeat with <code>--modes=0,2</code>, <code>--modes=0</code>, or <code>--modes=0,2 --halo-mass=1.4</code>. For the expanded mesh, use seed <code>7</code> alone with <code>--modes=0,2 --mesh-nr=128 --mesh-radius=7.257142857142857</code>. The benchmark records the first sampled mesh exit and stops estimating energy drift after that point.</p>
   </section>
 
   <section id="particle-count" aria-labelledby="particle-count-heading">
@@ -64,8 +85,8 @@
     <p>The same four-ring diagnostic detected the expected linear mode in a separate half-mass Mestel disk pilot at 65,536 particles (two seeds) and 16,384 (one seed). That pilot used a different disk and a mesh that evolved only the two-arm component. It was not an exact reproduction of the paper. The new runs neither validate the browser solver nor establish convergence or rule out spirals at other radii, times, or settings.</p>
   </section>
 
-  <h2>The browser model</h2>
-  <p>The browser advances a planar stellar disk with its full softened pairwise self-gravity and an additional, rigid spherical dark matter halo. The halo follows the cored density profile of <a href="https://arxiv.org/abs/astro-ph/0004397">Salucci and Burkert (2000)</a>; it is not fitted to any particular galaxy. Its core radius is 0.90 in simulation units, and it encloses 2.5 stellar disk masses within the stellar edge at 1.80. The halo does not respond to the stars. There is no gas component.</p>
+  <h2>The earlier pairwise halo model</h2>
+  <p>The earlier browser model advanced a planar stellar disk with its full softened pairwise self-gravity and an additional, rigid spherical dark matter halo. The halo follows the cored density profile of <a href="https://arxiv.org/abs/astro-ph/0004397">Salucci and Burkert (2000)</a>; it is not fitted to any particular galaxy. Its core radius is 0.90 in simulation units, and it encloses 2.5 stellar disk masses within the stellar edge at 1.80. The halo does not respond to the stars. There is no gas component.</p>
   <math display="block" aria-label="Burkert halo density equals central density divided by one plus x times one plus x squared, with x the radius in core units.">
     <mrow><mi>ρ</mi><mo>(</mo><mi>r</mi><mo>)</mo><mo>=</mo><mfrac><msub><mi>ρ</mi><mn>0</mn></msub><mrow><mo>(</mo><mn>1</mn><mo>+</mo><mi>x</mi><mo>)</mo><mo>(</mo><mn>1</mn><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup><mo>)</mo></mrow></mfrac><mo>,</mo><mspace width="0.6em"/><mi>x</mi><mo>=</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac></mrow>
   </math>
@@ -77,7 +98,7 @@
   <p>At the standard setting of 480 stars, three seeds reached simulation time 21, equivalent to 60 seconds at the app’s playback rate. At samples spaced by 0.25 simulation units, the radius enclosing 90% of the mass stayed within 12.8% of its initial value. At most 4.2% of particles were beyond 1.5 times the initial 90% radius. A 128-star run did not meet the same limits. Two Chromium sessions at 1,440 px and 390 px also ran for 61 real seconds at the intended playback rate under the standard settings.</p>
 
   <h2>Equations of motion</h2>
-  <p>These equations record the earlier residual-potential model, not the current halo model.</p>
+  <p>These equations record the earlier residual-potential model, not the current polar Fourier-mesh model.</p>
   <p>Each point is a particle of mass <i>m</i><sub>i</sub> = 1/<i>N</i> in a plane, and <i>R</i> = ‖<b>x</b>‖ is its distance from the center. These equations use dimensionless simulation units. The gravity slider <i>G</i> multiplies both force terms. The live weight is <i>λ</i> = 0.25, and the Plummer softening length is <i>ε</i> = 0.045.</p>
   <math display="block" aria-label="Position derivative equals velocity.">
     <mrow>
@@ -126,7 +147,7 @@
   <p>Energy and angular momentum are conserved in the smooth target, so this distribution is stationary there. A finite sample still fluctuates under its own gravity.</p>
 
   <h2>The pass criteria</h2>
-  <p>With a step of 1/240 and playback at 0.35 simulation units per second, one minute corresponds to 21 simulation units or 5,040 steps at the intended rate. The browser tests also measure elapsed wall-clock time and the actual number of steps.</p>
+  <p>The earlier models used a step of 1/240 and playback at 0.35 simulation units per second, so one minute corresponded to 21 simulation units or 5,040 steps. The current browser uses 0.85 units per second, so the numerical one-minute criterion is evaluated through 51 units.</p>
   <p>At each recorded time, <i>R</i><sub>p</sub>(<i>t</i>) is the smallest radius enclosing a fraction <i>p</i> of the mass. The 90% radius may shrink or grow by up to 15%; the 95% radius may grow by up to 25%.</p>
   <math display="block" aria-label="The absolute fractional change of the 90 percent radius is at most 15 percent.">
     <mrow><mo>|</mo><mfrac><mrow><msub><mi>R</mi><mn>0.90</mn></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><msub><mi>R</mi><mn>0.90</mn></msub><mo>(</mo><mn>0</mn><mo>)</mo></mrow></mfrac><mo>−</mo><mn>1</mn><mo>|</mo><mo>≤</mo><mn>0.15</mn></mrow>
@@ -134,7 +155,7 @@
   <math display="block" aria-label="The 95 percent radius divided by its initial value is at most 1.25.">
     <mrow><mfrac><mrow><msub><mi>R</mi><mn>0.95</mn></msub><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><msub><mi>R</mi><mn>0.95</mn></msub><mo>(</mo><mn>0</mn><mo>)</mo></mrow></mfrac><mo>≤</mo><mn>1.25</mn></mrow>
   </math>
-  <p>No more than 5% of the particles may lie beyond 1.5 times the initial 90% radius. All three standard runs used 480 particles at <i>G</i> = 1. These criteria measure whether the disk survives, not whether a spiral arm persists.</p>
+  <p>No more than 5% of the particles may lie beyond 1.5 times the initial 90% radius. The earlier standard runs used 480 particles at <i>G</i> = 1; the current standard uses 2,400. These criteria measure whether the disk survives, not whether a spiral arm persists.</p>
 
   <h2>How the arms grew</h2>
   <p><a href="./replay/">Watch the measured two-arm pattern grow</a> and switch to the fixed-field control at the same time. This is a replay of the offline seeded experiment, not the live halo simulation.</p>
