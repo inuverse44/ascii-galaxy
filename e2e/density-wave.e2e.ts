@@ -371,6 +371,53 @@ describe("ASCII Galaxy density-wave landing", () => {
     await expect(screen.getByRole("button", "Paused by reduced-motion preference")).toBeDisabled();
   });
 
+  test("settings update rotation speed, brightness, sparkle chance, and multi-select star colors", async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 1440, height: 900 });
+    await app.open("/ascii-galaxy/?measure&still&n=240&seed=19");
+    const toggle = screen.getByRole("button", "Simulation settings");
+    const panel = screen.getByRole("complementary", "Simulation settings");
+    const picture = () => browser.evaluate(() => (document.getElementById("sky") as HTMLCanvasElement).toDataURL());
+    const readState = () =>
+      browser.evaluate(() =>
+        (window as unknown as {
+          simulationState: () => {
+            playbackRate: number;
+            maxBrightness: number;
+            sparkleChance: number;
+            starColors: string[];
+          };
+        }).simulationState(),
+      );
+
+    await toggle.tap();
+    await panel.waitFor();
+    const initialPic = await picture();
+    const initial = await readState();
+    expect(initial.playbackRate).toBe(0.35);
+    expect(initial.maxBrightness).toBe(1);
+    expect(initial.sparkleChance).toBe(0.15);
+    expect(initial.starColors).toEqual(["star", "star-cool", "star-warm"]);
+
+    await panel.getByRole("slider", "Rotation speed").press("Home");
+    await panel.getByRole("slider", "Max brightness").press("Home");
+    await panel.getByRole("slider", "Sparkle chance").press("End");
+    await expect.poll(readState).toMatchObject({ playbackRate: 0.05, maxBrightness: 0.2, sparkleChance: 1 });
+    await expect.poll(picture).not.toBe(initialPic);
+
+    await panel.getByRole("checkbox", "Gold").click();
+    await panel.getByRole("checkbox", "Ivory").click();
+    await panel.getByRole("checkbox", "Blue").click();
+    await panel.getByRole("checkbox", "Coral").click();
+    await expect.poll(readState).toMatchObject({ starColors: ["star-gold"] });
+
+    // Last remaining color stays checked.
+    await panel.getByRole("checkbox", "Gold").click();
+    await expect.poll(readState).toMatchObject({ starColors: ["star-gold"] });
+
+    await panel.getByRole("checkbox", "Violet").click();
+    await expect.poll(readState).toMatchObject({ starColors: ["star-gold", "star-violet"] });
+  });
+
   test("measured spiral replay starts still and compares active vs frozen runs", async ({ app, browser, screen }) => {
     await browser.setViewport({ width: 320, height: 844 });
     await app.open("/ascii-galaxy/validation/index.html");
