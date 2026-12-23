@@ -12,6 +12,8 @@
     --star: #EEE9DF;
     --star-cool: #81A9B8;
     --star-warm: #E4866B;
+    --star-gold: #E8C97E;
+    --star-violet: #B8A1D9;
     background: var(--background);
     color: var(--star);
     font: 1rem/1.5 system-ui, -apple-system, sans-serif;
@@ -61,6 +63,20 @@
   aside p { color: var(--muted); margin: .15rem 0 1rem; font-size: .8rem; }
   .display-option { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; width: fit-content; font-size: .9rem; font-weight: 650; cursor: pointer; }
   .display-option input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--star-warm); }
+  .color-group { border: 0; margin: 0 0 .85rem; padding: 0; }
+  .color-group legend { font-size: .9rem; font-weight: 650; padding: 0; margin-bottom: .35rem; }
+  .color-options { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .color-chip {
+    display: inline-flex; align-items: center; gap: .4rem; min-height: 2.25rem;
+    padding: 0 .6rem; border-radius: .65rem; border: 1px solid var(--line);
+    background: #22242d; font-size: .8rem; font-weight: 600; cursor: pointer; user-select: none;
+  }
+  .color-chip:hover { background: #2e343e; }
+  .color-chip:has(input:checked) { border-color: var(--accent); background: #28303b; }
+  .color-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .color-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .swatch { width: .72rem; height: .72rem; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px #ffffff33; }
+  .section-divider { border: 0; border-top: 1px solid var(--line); margin: .85rem 0 .8rem; }
   #halo-status { margin: -.35rem 0 1rem; padding: .45rem .6rem; color: var(--star); border-inline-start: 2px solid var(--accent); }
   #halo-status[data-inactive] { border-color: var(--star-warm); }
   .actions { display: grid; }
@@ -110,6 +126,27 @@
   <div class="field-head"><label for="count">ASCII star count</label><output id="count-value" for="count"></output></div>
   <input id="count" type="range" min="32" max="4096" step="1" aria-describedby="count-help">
   <p id="count-help">Changing the count restarts the disk with the same total mass.</p>
+  <div class="field-head"><label for="speed">Rotation speed</label><output id="speed-value" for="speed"></output></div>
+  <input id="speed" type="range" min="0.05" max="2" step="0.05" aria-describedby="speed-help">
+  <p id="speed-help">Adjusts how fast the disk evolves and rotates.</p>
+  <hr class="section-divider">
+  <div class="field-head"><label for="max-brightness">Max brightness</label><output id="max-brightness-value" for="max-brightness"></output></div>
+  <input id="max-brightness" type="range" min="0.2" max="1" step="0.05" aria-describedby="max-brightness-help">
+  <p id="max-brightness-help">Caps the peak opacity of stars and sparkles.</p>
+  <div class="field-head"><label for="sparkle-chance">Sparkle chance</label><output id="sparkle-chance-value" for="sparkle-chance"></output></div>
+  <input id="sparkle-chance" type="range" min="0" max="1" step="0.05" aria-describedby="sparkle-chance-help">
+  <p id="sparkle-chance-help">Share of stars that twinkle while the simulation plays.</p>
+  <fieldset class="color-group">
+    <legend>Star colors</legend>
+    <div class="color-options">
+      <label class="color-chip"><input type="checkbox" name="star-color" value="star" checked><span class="swatch" style="background:#EEE9DF" aria-hidden="true"></span>Ivory</label>
+      <label class="color-chip"><input type="checkbox" name="star-color" value="star-cool" checked><span class="swatch" style="background:#81A9B8" aria-hidden="true"></span>Blue</label>
+      <label class="color-chip"><input type="checkbox" name="star-color" value="star-warm" checked><span class="swatch" style="background:#E4866B" aria-hidden="true"></span>Coral</label>
+      <label class="color-chip"><input type="checkbox" name="star-color" value="star-gold"><span class="swatch" style="background:#E8C97E" aria-hidden="true"></span>Gold</label>
+      <label class="color-chip"><input type="checkbox" name="star-color" value="star-violet"><span class="swatch" style="background:#B8A1D9" aria-hidden="true"></span>Violet</label>
+    </div>
+  </fieldset>
+  <hr class="section-divider">
   <label class="display-option">
     <input id="show-halo" type="checkbox" autocomplete="off" aria-describedby="show-halo-help halo-status">
     Show dark matter halo

@@ -2,31 +2,57 @@ import { TAU, STEP, MIN_COUNT, MAX_COUNT, advance, createSystem, readOptions, se
 import { createFieldGrid, stepFieldGrid } from "./field-grid.js";
 import { buildSpiralDisk } from "./halo.js";
 
-const PLAYBACK_RATE = 0.85;
+const DEFAULT_PLAYBACK_RATE = 0.35;
+const DEFAULT_MAX_BRIGHTNESS = 1;
+const DEFAULT_SPARKLE_CHANCE = 0.15;
 const params = new URLSearchParams(location.search);
 const options = readOptions(params);
 const equilibrium = buildSpiralDisk();
 const initialize = settings =>
   createSystem(equilibrium.particles(settings), settings.gravity, equilibrium.mesh.softening, equilibrium);
 let steps = 0;
+let playbackRate = DEFAULT_PLAYBACK_RATE;
+let maxBrightness = DEFAULT_MAX_BRIGHTNESS;
+let sparkleChance = DEFAULT_SPARKLE_CHANCE;
+let sparkleTime = 0;
 const TILT = 0.68;
 const GLYPHS = ".:+*oxOX#@%=&";
 const styles = getComputedStyle(document.documentElement);
 const color = role => styles.getPropertyValue(`--${role}`).trim();
 const backdrop = color("background");
 const dot = color("dot");
-const starsInk = [color("star"), color("star-cool"), color("star-warm")];
-const inks = [0, 0, 0, 0, 0, 1, 1, 2];
+const STAR_PALETTE = [
+  { id: "star", ink: color("star"), weight: 5 },
+  { id: "star-cool", ink: color("star-cool"), weight: 2 },
+  { id: "star-warm", ink: color("star-warm"), weight: 1 },
+  { id: "star-gold", ink: color("star-gold"), weight: 1 },
+  { id: "star-violet", ink: color("star-violet"), weight: 1 },
+];
+let activePalette = STAR_PALETTE.slice(0, 3);
+
+function pickInk(roll, palette) {
+  let total = 0;
+  for (const entry of palette) total += entry.weight;
+  let target = roll * total;
+  for (const entry of palette) {
+    target -= entry.weight;
+    if (target < 0) return entry.ink;
+  }
+  return palette[palette.length - 1].ink;
+}
 
 function appearance(count, seed) {
   let state = seed ^ 0x1a9d3f67;
-  const sample = length => {
+  const next = () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return Math.floor((state / 4294967296) * length);
+    return state / 4294967296;
   };
   return Array.from({ length: count }, () => ({
-    glyph: GLYPHS[sample(GLYPHS.length)],
-    ink: starsInk[inks[sample(inks.length)]],
+    glyph: GLYPHS[Math.floor(next() * GLYPHS.length)],
+    colorRoll: next(),
+    sparkleSeed: next(),
+    sparklePhase: next() * TAU,
+    sparkleRate: 1.6 + next() * 3.4,
   }));
 }
 
@@ -129,26 +155,41 @@ function draw() {
   drawHalo();
   drawField();
   const base = Math.max(7.5, Math.min(13.5, W / 112));
+  const minAlpha = Math.min(0.42, maxBrightness);
   const buckets = new Map();
   for (let i = 0; i < stars.length; i++) {
     const s = stars[i];
-    const { glyph, ink } = identities[i];
+    const id = identities[i];
+    const ink = pickInk(id.colorRoll, activePalette);
     const K = 1.6;
     const mean = s.cell >= 0 ? ringMean[Math.floor(s.cell / SECTORS)] : 0;
     const contrast = s.cell >= 0 ? (smoothed[s.cell] + K) / (mean + K) : 0;
     const d = Math.max(0, Math.min(1, 0.72 * (contrast - 0.72) + 0.55 * Math.exp(-s.r / 0.22)));
     const sizeStep = Math.min(4, Math.floor(d * 5));
-    const key = `${sizeStep}|${ink}`;
+    const baseAlpha = minAlpha + (maxBrightness - minAlpha) * (sizeStep / 4);
+    let alpha = baseAlpha;
+    if (sparkleChance > 0 && id.sparkleSeed < sparkleChance) {
+      const wave = Math.sin(sparkleTime * id.sparkleRate + id.sparklePhase);
+      if (wave > 0) {
+        const twinkle = wave * wave * wave;
+        if (twinkle > 0.15) {
+          const boosted = baseAlpha + (maxBrightness - baseAlpha) * twinkle;
+          alpha = Math.min(maxBrightness, Math.round(boosted * 20) / 20);
+        }
+      }
+    }
+    const alphaKey = Math.round(alpha * 20);
+    const key = `${sizeStep}|${alphaKey}|${ink}`;
     let b = buckets.get(key);
-    if (!b) buckets.set(key, (b = { sizeStep, ink, items: [] }));
-    b.items.push(s, glyph);
+    if (!b) buckets.set(key, (b = { sizeStep, alpha: Math.min(maxBrightness, alpha), ink, items: [] }));
+    b.items.push(s, id.glyph);
   }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const b of buckets.values()) {
     ctx.font = `600 ${(base * (0.72 + 0.14 * b.sizeStep)).toFixed(1)}px ui-monospace, "SF Mono", Consolas, monospace`;
     ctx.fillStyle = b.ink;
-    ctx.globalAlpha = 0.42 + 0.145 * b.sizeStep;
+    ctx.globalAlpha = b.alpha;
     const it = b.items;
     for (let k = 0; k < it.length; k += 2) ctx.fillText(it[k + 1], it[k].px, it[k].py);
   }
@@ -165,6 +206,13 @@ const showHalo = document.getElementById("show-halo");
 const haloStatus = document.getElementById("halo-status");
 const count = document.getElementById("count");
 const countValue = document.getElementById("count-value");
+const speed = document.getElementById("speed");
+const speedValue = document.getElementById("speed-value");
+const maxBrightnessInput = document.getElementById("max-brightness");
+const maxBrightnessValue = document.getElementById("max-brightness-value");
+const sparkleChanceInput = document.getElementById("sparkle-chance");
+const sparkleChanceValue = document.getElementById("sparkle-chance-value");
+const starColorInputs = Array.from(document.querySelectorAll('input[name="star-color"]'));
 const playback = document.getElementById("playback-toggle");
 const playbackStatus = document.getElementById("playback-status");
 let paused = options.still;
@@ -235,6 +283,47 @@ function resetDisk() {
 count.addEventListener("change", () => {
   if (count.valueAsNumber !== stars.length) resetDisk();
 });
+
+speed.value = String(playbackRate);
+speedValue.value = `${playbackRate.toFixed(2)}×`;
+speed.addEventListener("input", () => {
+  playbackRate = speed.valueAsNumber;
+  speedValue.value = `${playbackRate.toFixed(2)}×`;
+  schedule();
+});
+
+maxBrightnessInput.value = String(maxBrightness);
+maxBrightnessValue.value = `${Math.round(maxBrightness * 100)}%`;
+maxBrightnessInput.addEventListener("input", () => {
+  maxBrightness = maxBrightnessInput.valueAsNumber;
+  maxBrightnessValue.value = `${Math.round(maxBrightness * 100)}%`;
+  schedule();
+});
+
+sparkleChanceInput.value = String(sparkleChance);
+sparkleChanceValue.value = `${Math.round(sparkleChance * 100)}%`;
+sparkleChanceInput.addEventListener("input", () => {
+  sparkleChance = sparkleChanceInput.valueAsNumber;
+  sparkleChanceValue.value = `${Math.round(sparkleChance * 100)}%`;
+  schedule();
+});
+
+function syncStarColors() {
+  const checked = starColorInputs.filter(input => input.checked).map(input => input.value);
+  activePalette = STAR_PALETTE.filter(entry => checked.includes(entry.id));
+}
+for (const input of starColorInputs) {
+  input.addEventListener("change", () => {
+    if (!starColorInputs.some(box => box.checked)) {
+      input.checked = true;
+      return;
+    }
+    syncStarColors();
+    schedule();
+  });
+}
+syncStarColors();
+
 document.getElementById("reset").addEventListener("click", resetDisk);
 
 function syncPause() {
@@ -267,7 +356,15 @@ if (frameTimes) {
       radii,
     };
   };
-  window.simulationState = () => ({ gravity: system.gravity, count: stars.length, firstStar: [stars[0].x, stars[0].y] });
+  window.simulationState = () => ({
+    gravity: system.gravity,
+    count: stars.length,
+    firstStar: [stars[0].x, stars[0].y],
+    playbackRate,
+    maxBrightness,
+    sparkleChance,
+    starColors: activePalette.map(entry => entry.id),
+  });
 }
 
 let pending;
@@ -279,7 +376,8 @@ function frame(now) {
   pending = undefined;
   const animate = !paused && !reducedMotion.matches;
   const elapsed = animate && previous !== undefined ? Math.min(0.05, (now - previous) / 1000) : 0;
-  accumulator += elapsed * PLAYBACK_RATE;
+  accumulator += elapsed * playbackRate;
+  if (animate) sparkleTime += elapsed;
   previous = animate ? now : undefined;
   const before = frameTimes ? performance.now() : 0;
   while (animate && accumulator >= STEP) {
